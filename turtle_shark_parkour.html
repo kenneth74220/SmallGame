@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>海龜與鯊魚：海洋大冒險</title>
+  <style>
+    /* 全域重置與字體設定 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #041e36;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+    }
+
+    /* 遊戲主容器 */
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 遊戲畫布 */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 頂部 HUD 狀態列 */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+      gap: 8px;
+    }
+
+    .score-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    .score-card.turtle {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.85), rgba(5, 150, 105, 0.9));
+    }
+
+    .score-card.shark {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.85), rgba(29, 78, 216, 0.9));
+    }
+
+    .score-card.bump {
+      transform: scale(1.12);
+    }
+
+    .score-card.fever-glow {
+      border-color: #fde047;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.45);
+    }
+
+    .score-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .score-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .score-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.92;
+      letter-spacing: 0.5px;
+    }
+
+    .score-main-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .score-value {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.1;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    /* 連吃進度 / 巨大化 / Fever 狀態徽章 */
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #e0f2fe;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .status-pill.giant {
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #ffffff;
+      border-color: #fef08a;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    }
+
+    .fever-bar-wrap {
+      width: 100%;
+      height: 5px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+      display: none;
+    }
+
+    .fever-bar-wrap.active {
+      display: block;
+    }
+
+    .fever-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #fde047, #f472b6, #38bdf8);
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    /* 中央計時器與音效控制 */
+    .center-hud {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #timer-box {
+      background: rgba(15, 23, 42, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 6px 20px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+      min-width: 105px;
+    }
+
+    .timer-title {
+      font-size: 0.7rem;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    #timer-text {
+      font-size: 1.65rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    #timer-box.urgent {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.9);
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+
+    #timer-box.urgent #timer-text {
+      color: #fca5a5;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    #mute-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    #mute-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      transform: scale(1.06);
+    }
+
+    /* 底部雙人觸控/滑鼠按鈕區 */
+    #controls-layer {
+      position: absolute;
+      bottom: 16px;
+      left: 0;
+      width: 100%;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .swim-btn {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 148px;
+      height: 82px;
+      border-radius: 24px;
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.4);
+    }
+
+    .swim-btn.turtle-btn {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    }
+
+    .swim-btn.shark-btn {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+    }
+
+    .swim-btn.active,
+    .swim-btn:active {
+      transform: translateY(4px) scale(0.96);
+      filter: brightness(1.15);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 2px 8px rgba(255, 255, 255, 0.6);
+    }
+
+    .swim-btn-main {
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swim-btn-sub {
+      font-size: 0.78rem;
+      opacity: 0.92;
+      margin-top: 2px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* 覆蓋層（開始畫面 / 倒數 / 結算畫面） */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 21, 38, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, rgba(13, 47, 79, 0.96), rgba(7, 28, 49, 0.98));
+      border: 2px solid rgba(125, 211, 252, 0.4);
+      border-radius: 28px;
+      padding: 24px 28px;
+      max-width: 680px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .game-title {
+      font-size: clamp(1.6rem, 4vw, 2.35rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #6ee7b7, #7dd3fc, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      font-size: 0.95rem;
+      color: #bae6fd;
+      margin-bottom: 18px;
+    }
+
+    /* 規則卡片網格 */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .player-rule-box {
+      border-radius: 20px;
+      padding: 14px;
+      text-align: left;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .player-rule-box.p1 {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .player-rule-box.p2 {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+
+    .rule-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .rule-name {
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+
+    .key-badge {
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 3px 0 #94a3b8;
+    }
+
+    .rule-list {
+      list-style: none;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: #e0f2fe;
+    }
+
+    .hazard-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      color: #fecaca;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 40px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.45);
+      transition: transform 0.15s, filter 0.15s;
+      letter-spacing: 1px;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    /* 倒數大字 */
+    #countdown-display {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    #countdown-display.hidden {
+      display: none !important;
+    }
+
+    #countdown-text {
+      font-size: clamp(4.5rem, 15vw, 8rem);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), 0 0 20px rgba(250, 204, 21, 0.6);
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 結算畫面統計 */
+    .winner-banner {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 900;
+      margin: 8px 0 18px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: rgba(250, 204, 21, 0.16);
+      border: 2px solid rgba(250, 204, 21, 0.5);
+      color: #fef08a;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .result-card {
+      border-radius: 20px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .result-card.winner-card {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.25);
+    }
+
+    .result-score {
+      font-size: 2.4rem;
+      font-weight: 900;
+      margin: 6px 0;
+    }
+
+    .result-detail {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    /* 手機版版面微調 */
+    @media (max-width: 600px) {
+      #hud {
+        padding: 8px 10px;
+      }
+      .score-card {
+        padding: 6px 11px;
+        gap: 6px;
+      }
+      .score-icon {
+        font-size: 1.2rem;
+      }
+      .score-label {
+        font-size: 0.68rem;
+      }
+      .score-value {
+        font-size: 1.25rem;
+      }
+      .status-pill {
+        font-size: 0.64rem;
+        padding: 1px 6px;
+      }
+      #timer-box {
+        padding: 4px 12px;
+        min-width: 82px;
+      }
+      #timer-text {
+        font-size: 1.3rem;
+      }
+      .swim-btn {
+        width: 124px;
+        height: 74px;
+        border-radius: 20px;
+      }
+      .swim-btn-main {
+        font-size: 1rem;
+      }
+      .rules-grid,
+      .result-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .modal-card {
+        padding: 18px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- 主遊戲畫布 -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 頂部 HUD 計分與計時 -->
+    <div id="hud">
+      <div class="score-card turtle" id="turtle-score-card">
+        <span class="score-icon">🐢</span>
+        <div class="score-info">
+          <span class="score-label">玩家1 海龜 (按 A)</span>
+          <div class="score-main-row">
+            <span class="score-value" id="turtle-score">0</span>
+            <span class="status-pill" id="turtle-combo-badge">連吃 0/3</span>
+          </div>
+          <div class="fever-bar-wrap" id="turtle-fever-wrap">
+            <div class="fever-bar-fill" id="turtle-fever-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center-hud">
+        <div id="timer-box">
+          <div class="timer-title">剩餘時間</div>
+          <div id="timer-text">60</div>
+        </div>
+        <button id="mute-btn" title="切換音效" aria-label="切換音效">🔊</button>
+      </div>
+
+      <div class="score-card shark" id="shark-score-card">
+        <span class="score-icon">🦈</span>
+        <div class="score-info">
+          <span class="score-label">玩家2 鯊魚 (按 L)</span>
+          <div class="score-main-row">
+            <span class="score-value" id="shark-score">0</span>
+            <span class="status-pill" id="shark-combo-badge">連吃 0/3</span>
+          </div>
+          <div class="fever-bar-wrap" id="shark-fever-wrap">
+            <div class="fever-bar-fill" id="shark-fever-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 倒數計時顯示 -->
+    <div id="countdown-display" class="hidden">
+      <div id="countdown-text">3</div>
+    </div>
+
+    <!-- 底部雙人觸控/滑鼠按壓按鈕 -->
+    <div id="controls-layer">
+      <button class="swim-btn turtle-btn" id="btn-turtle" aria-label="海龜上浮">
+        <span class="swim-btn-main">🐢 海龜上浮</span>
+        <span class="swim-btn-sub">按住 [ A ] 鍵</span>
+      </button>
+
+      <button class="swim-btn shark-btn" id="btn-shark" aria-label="鯊魚上浮">
+        <span class="swim-btn-main">🦈 鯊魚上浮</span>
+        <span class="swim-btn-sub">按住 [ L ] 鍵</span>
+      </button>
+    </div>
+
+    <!-- 開始畫面覆蓋層 -->
+    <div class="overlay" id="start-overlay">
+      <div class="modal-card">
+        <h1 class="game-title">🐢 海龜與鯊魚：海洋大冒險 🦈</h1>
+        <p class="game-subtitle">限時 60 秒雙人同屏大對決！誰才是海洋覓食王？</p>
+
+        <div class="rules-grid">
+          <div class="player-rule-box p1">
+            <div class="rule-header">
+              <span class="rule-name">🐢 玩家 1：綠蠵龜</span>
+              <span class="key-badge">鍵盤 A / 左按鈕</span>
+            </div>
+            <ul class="rule-list">
+              <li>⬆️ 按住或連按按鈕上浮，放開自然下沉</li>
+              <li>🪼 吃到<strong>水母</strong>：<strong>+1 分</strong></li>
+              <li>🐟 碰到小魚：不吃魚（直接穿過）</li>
+            </ul>
+          </div>
+
+          <div class="player-rule-box p2">
+            <div class="rule-header">
+              <span class="rule-name">🦈 玩家 2：大藍鯊</span>
+              <span class="key-badge">鍵盤 L / 右按鈕</span>
+            </div>
+            <ul class="rule-list">
+              <li>⬆️ 按住或連按按鈕上浮，放開自然下沉</li>
+              <li>🐟 吃到<strong>小魚</strong>：<strong>+1 分</strong></li>
+              <li>🪼 碰到水母：不吃水母（直接穿過）</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hazard-banner">
+          🔄 <strong>公平前後互換：</strong>遊戲中每 <strong>6 秒</strong> 海龜與鯊魚會平滑互換前後位置，輪流搶佔先機！<br />
+          🔥 <strong>連吃持續巨大化：</strong>連吃 <strong>3 次</strong>變 <strong>2 倍大</strong>、再連吃 <strong>3 次（共 6 次）</strong>進化 <strong>3 倍超巨大化</strong>（撞垃圾才縮小）！<br />
+          👑 <strong>巨大水母 / 巨大魚：</strong>稀有登場的 2 倍體型黃金大獵物，吃到直接 <strong>+5 分</strong>！<br />
+          🌟 <strong>FEVER 狂熱道具：</strong>吃到發光黃金海星後 <strong>5 秒內通吃全畫面所有食物</strong>（包含對手的食物）！<br />
+          🚢 <strong>漁船撒網 / 🤿 潛水員 / 🕊️ 海鳥群：</strong>撞漁網定身 2.5 秒、碰潛水員減速 3 秒；單隻海鳥只吃水面 1/3，<strong>大量海鳥群</strong>會在 <strong>3 秒內</strong>極速搶食全畫面食物！<br />
+          ⚠️ <strong>閃避海洋垃圾：</strong>撞到塑膠袋、寶特瓶等垃圾會 <strong>扣 1 分</strong>（最低 0 分）並解除巨大化！
+        </div>
+
+        <button class="primary-btn" id="start-btn">開始 60 秒挑戰！</button>
+      </div>
+    </div>
+
+    <!-- 結算畫面覆蓋層 -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="modal-card">
+        <h2 class="game-title">⏱️ 時間到！冒險結算</h2>
+        <div class="winner-banner" id="winner-text">🏆 綠蠵龜獲勝！</div>
+
+        <div class="result-grid">
+          <div class="result-card" id="result-turtle-card">
+            <div style="font-size: 1.2rem; font-weight: 900; color: #6ee7b7;">🐢 玩家 1：綠蠵龜</div>
+            <div class="result-score" id="final-turtle-score">0 分</div>
+            <div class="result-detail" id="final-turtle-stats">
+              吃到水母：0 隻<br />
+              誤觸垃圾：0 次
+            </div>
+          </div>
+
+          <div class="result-card" id="result-shark-card">
+            <div style="font-size: 1.2rem; font-weight: 900; color: #93c5fd;">🦈 玩家 2：大藍鯊</div>
+            <div class="result-score" id="final-shark-score">0 分</div>
+            <div class="result-detail" id="final-shark-stats">
+              吃到小魚：0 隻<br />
+              誤觸垃圾：0 次
+            </div>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="restart-btn">再玩一次！</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * Web Audio API 音效合成器（無需外部音檔，純程式即時合成）
+     * ============================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastBubbleTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // 泡泡上浮輕柔音效
+      playBubble() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        if (now - this.lastBubbleTime < 0.14) return;
+        this.lastBubbleTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const startFreq = 320 + Math.random() * 140;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(startFreq * 1.85, now + 0.09);
+
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      }
+
+      // 吃到食物清脆得分音效
+      playEat(isShark = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+
+        const base = isShark ? 523.25 : 587.33; // C5 或 D5
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.setValueAtTime(base * 1.25, now + 0.06);
+        osc.frequency.setValueAtTime(base * 1.5, now + 0.12);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      // 撞到海洋垃圾低沉警示音效
+      playTrash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.28);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      }
+
+      // 連續吃滿 3 次巨大化升級音效
+      playGrow() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const freqs = [392.0, 493.88, 587.33, 783.99];
+        freqs.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.055;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        });
+      }
+
+      // 撞垃圾縮小音效
+      playShrink() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.32);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+
+      // Fever 狂熱道具啟動音效
+      playFever() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        notes.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.05;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        });
+      }
+
+      // 倒數提示音
+      playCountdown(isGo = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isGo ? 880 : 440, now);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isGo ? 0.35 : 0.18));
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + (isGo ? 0.36 : 0.19));
+      }
+
+      // 遊戲結束勝利號角
+      playFinish() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 遊戲核心狀態與常數設定
+     * ============================================================================
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const sound = new SoundEngine();
+
+    // DOM 元素快取
+    const elTurtleScore = document.getElementById('turtle-score');
+    const elSharkScore = document.getElementById('shark-score');
+    const elTurtleCard = document.getElementById('turtle-score-card');
+    const elSharkCard = document.getElementById('shark-score-card');
+    const elTurtleComboBadge = document.getElementById('turtle-combo-badge');
+    const elSharkComboBadge = document.getElementById('shark-combo-badge');
+    const elTurtleFeverWrap = document.getElementById('turtle-fever-wrap');
+    const elSharkFeverWrap = document.getElementById('shark-fever-wrap');
+    const elTurtleFeverFill = document.getElementById('turtle-fever-fill');
+    const elSharkFeverFill = document.getElementById('shark-fever-fill');
+    const elTimerBox = document.getElementById('timer-box');
+    const elTimerText = document.getElementById('timer-text');
+    const elMuteBtn = document.getElementById('mute-btn');
+    const elBtnTurtle = document.getElementById('btn-turtle');
+    const elBtnShark = document.getElementById('btn-shark');
+    const elStartOverlay = document.getElementById('start-overlay');
+    const elGameoverOverlay = document.getElementById('gameover-overlay');
+    const elCountdownDisplay = document.getElementById('countdown-display');
+    const elCountdownText = document.getElementById('countdown-text');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // 遊戲進行狀態：'MENU' | 'COUNTDOWN' | 'PLAYING' | 'GAMEOVER'
+    let gameState = 'MENU';
+    let timeLeft = 60.0;
+    let lastTimestamp = 0;
+    let screenShake = 0;
+    let countdownInterval = null;
+    let goBannerTimer = 0;
+
+    // 輸入控制狀態
+    const input = {
+      turtleUp: false,
+      sharkUp: false
+    };
+
+    // 玩家物件工廠
+    function createPlayer(type) {
+      const isTurtle = type === 'turtle';
+      const baseRadius = isTurtle ? 30 : 34;
+      return {
+        type,
+        x: isTurtle ? width * 0.24 : width * 0.285,
+        targetX: isTurtle ? width * 0.24 : width * 0.285,
+        y: height - 95,
+        vy: 0,
+        baseRadius,
+        radius: baseRadius,
+        scale: 1,
+        targetScale: 1,
+        combo: 0,
+        isGiant: false,
+        giantCount: 0,
+        feverTimer: 0,
+        feverCount: 0,
+        trappedTimer: 0,
+        slowTimer: 0,
+        netHitCount: 0,
+        score: 0,
+        eatenCount: 0,
+        trashHitCount: 0,
+        stunTimer: 0,
+        animPhase: isTurtle ? 0 : Math.PI,
+        ignoreCooldown: 0
+      };
+    }
+
+    let turtle = createPlayer('turtle');
+    let shark = createPlayer('shark');
+    let isSwappedPosition = false; // false: 海龜在後、鯊魚在前；true: 鯊魚在後、海龜在前
+    let positionSwapTimer = 6.0;   // 每 6 秒定時前後互換
+
+    // 動態實體陣列
+    let entities = [];       // 水母、小魚、海洋垃圾、Fever 道具、捕魚網、潛水員
+    let boats = [];          // 海面巡航漁船
+    let seabirds = [];       // 海面巡邏海鳥（會俯衝吃水面 1/3 的魚和水母）
+    let particles = [];      // 氣泡與碰撞粒子
+    let floatingTexts = [];  // +1 / -1 / 提示飄字
+    let bgBubbles = [];      // 背景裝飾上升氣泡
+    let seaweeds = [];       // 海底水草
+    let coralHills = [];     // 遠景珊瑚礁剪影
+
+    let spawnTimer = 0;
+    let feverSpawnTimer = 9 + Math.random() * 5;
+    let boatSpawnTimer = 11 + Math.random() * 7;
+    let diverSpawnTimer = 6.5 + Math.random() * 4.5;
+    let birdSpawnTimer = 5.5 + Math.random() * 4.0;
+    let hasTriggeredBirdFlock = false;
+    let guaranteedFlockTime = 24.0;
+    let birdFlockTimer = 0;
+    let scrollDistance = 0;
+
+    /**
+     * ============================================================================
+     * 畫布自適應與場景初始化
+     * ============================================================================
+     */
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 更新角色水平基準位置（依目前是否前後互換決定誰在前、誰在後）
+      const backX = Math.max(75, Math.min(width * 0.24, 250));
+      const gapX = Math.max(38, Math.min(width * 0.05, 52));
+      const frontX = backX + gapX;
+
+      turtle.targetX = isSwappedPosition ? frontX : backX;
+      shark.targetX = isSwappedPosition ? backX : frontX;
+      turtle.x = turtle.targetX;
+      shark.x = shark.targetX;
+
+      const floorY = getFloorY();
+      if (turtle.y > floorY) turtle.y = floorY;
+      if (shark.y > floorY) shark.y = floorY;
+
+      initEnvironment();
+    }
+
+    function getCeilingY() {
+      return Math.max(78, height * 0.11);
+    }
+
+    function getFloorY() {
+      return height - Math.max(92, height * 0.13);
+    }
+
+    function initEnvironment() {
+      // 背景氣泡
+      bgBubbles = [];
+      const bubbleCount = Math.floor(width / 38);
+      for (let i = 0; i < bubbleCount; i++) {
+        bgBubbles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 2 + Math.random() * 6,
+          speedY: 22 + Math.random() * 45,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 海底水草
+      seaweeds = [];
+      const weedCount = Math.ceil(width / 65) + 3;
+      for (let i = 0; i < weedCount; i++) {
+        seaweeds.push({
+          x: i * 65 + Math.random() * 25,
+          height: 45 + Math.random() * 65,
+          segments: 5,
+          phase: Math.random() * Math.PI * 2,
+          color: i % 2 === 0 ? '#0d9488' : '#059669'
+        });
+      }
+
+      // 遠景珊瑚礁山丘
+      coralHills = [];
+      const hillCount = Math.ceil(width / 180) + 3;
+      for (let i = 0; i < hillCount; i++) {
+        coralHills.push({
+          x: i * 180,
+          w: 140 + Math.random() * 90,
+          h: 60 + Math.random() * 75,
+          type: i % 3
+        });
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    /**
+     * ============================================================================
+     * 輸入事件監聽（鍵盤 A / L 與 觸控 / 滑鼠按鈕）
+     * ============================================================================
+     */
+    function setTurtleControl(active) {
+      input.turtleUp = active;
+      if (active) {
+        elBtnTurtle.classList.add('active');
+        if (gameState === 'PLAYING') sound.playBubble();
+      } else {
+        elBtnTurtle.classList.remove('active');
+      }
+    }
+
+    function setSharkControl(active) {
+      input.sharkUp = active;
+      if (active) {
+        elBtnShark.classList.add('active');
+        if (gameState === 'PLAYING') sound.playBubble();
+      } else {
+        elBtnShark.classList.remove('active');
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const code = e.code;
+      const key = e.key.toLowerCase();
+      if (code === 'KeyA' || key === 'a') {
+        setTurtleControl(true);
+      } else if (code === 'KeyL' || key === 'l') {
+        setSharkControl(true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      const key = e.key.toLowerCase();
+      if (code === 'KeyA' || key === 'a') {
+        setTurtleControl(false);
+      } else if (code === 'KeyL' || key === 'l') {
+        setSharkControl(false);
+      }
+    });
+
+    // 觸控與滑鼠按壓綁定輔助函式
+    function bindHoldButton(btn, setter) {
+      const startHandler = (e) => {
+        e.preventDefault();
+        sound.init();
+        setter(true);
+      };
+      const endHandler = (e) => {
+        e.preventDefault();
+        setter(false);
+      };
+
+      btn.addEventListener('pointerdown', startHandler);
+      btn.addEventListener('pointerup', endHandler);
+      btn.addEventListener('pointerleave', endHandler);
+      btn.addEventListener('pointercancel', endHandler);
+    }
+
+    bindHoldButton(elBtnTurtle, setTurtleControl);
+    bindHoldButton(elBtnShark, setSharkControl);
+
+    // 靜音切換
+    elMuteBtn.addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      elMuteBtn.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    /**
+     * ============================================================================
+     * 遊戲流程控制（開始、倒數、結算）
+     * ============================================================================
+     */
+    function startCountdown() {
+      sound.init();
+      elStartOverlay.classList.add('hidden');
+      elGameoverOverlay.classList.add('hidden');
+
+      // 清除任何殘留的倒數計時器與 GO! 狀態
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      goBannerTimer = 0;
+
+      // 重置玩家與場景物件
+      turtle = createPlayer('turtle');
+      shark = createPlayer('shark');
+      isSwappedPosition = false;
+      positionSwapTimer = 6.0;
+      resizeCanvas();
+
+      entities = [];
+      boats = [];
+      seabirds = [];
+      particles = [];
+      floatingTexts = [];
+      timeLeft = 60.0;
+      spawnTimer = 0.2;
+      feverSpawnTimer = 8.5 + Math.random() * 4.5;
+      boatSpawnTimer = 9.0 + Math.random() * 6.0;
+      diverSpawnTimer = 5.5 + Math.random() * 4.0;
+      birdSpawnTimer = 4.5 + Math.random() * 3.5;
+      hasTriggeredBirdFlock = false;
+      guaranteedFlockTime = 18.0 + Math.random() * 12.0; // 若尚未觸發，於剩餘 18~30 秒時保底必出一次
+      birdFlockTimer = 0;
+
+      updateScoreHUD();
+      elTimerText.textContent = '60';
+      elTimerBox.classList.remove('urgent');
+
+      // 預先生成幾個畫面右側食物，讓開場更有活力
+      spawnEntity(width * 0.68, getCeilingY() + (getFloorY() - getCeilingY()) * 0.35, 'jellyfish');
+      spawnEntity(width * 0.85, getCeilingY() + (getFloorY() - getCeilingY()) * 0.65, 'fish');
+
+      gameState = 'COUNTDOWN';
+      elCountdownDisplay.classList.remove('hidden');
+
+      let count = 3;
+      elCountdownText.textContent = count;
+      sound.playCountdown(false);
+
+      countdownInterval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          elCountdownText.textContent = count;
+          // 重新觸發彈跳動畫
+          elCountdownText.style.animation = 'none';
+          void elCountdownText.offsetWidth;
+          elCountdownText.style.animation = 'popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+          sound.playCountdown(false);
+        } else {
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          elCountdownText.textContent = 'GO!';
+          elCountdownText.style.animation = 'none';
+          void elCountdownText.offsetWidth;
+          elCountdownText.style.animation = 'popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+          sound.playCountdown(true);
+          gameState = 'PLAYING';
+          goBannerTimer = 0.65;
+        }
+      }, 750);
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startCountdown);
+    document.getElementById('restart-btn').addEventListener('click', startCountdown);
+
+    function finishGame() {
+      gameState = 'GAMEOVER';
+      setTurtleControl(false);
+      setSharkControl(false);
+      sound.playFinish();
+
+      const winnerText = document.getElementById('winner-text');
+      const resultTurtleCard = document.getElementById('result-turtle-card');
+      const resultSharkCard = document.getElementById('result-shark-card');
+
+      resultTurtleCard.classList.remove('winner-card');
+      resultSharkCard.classList.remove('winner-card');
+
+      if (turtle.score > shark.score) {
+        winnerText.textContent = '🏆 玩家 1「綠蠵龜」獲得勝利！';
+        resultTurtleCard.classList.add('winner-card');
+      } else if (shark.score > turtle.score) {
+        winnerText.textContent = '🏆 玩家 2「大藍鯊」獲得勝利！';
+        resultSharkCard.classList.add('winner-card');
+      } else {
+        winnerText.textContent = '🤝 勢均力敵！雙方平手！';
+        resultTurtleCard.classList.add('winner-card');
+        resultSharkCard.classList.add('winner-card');
+      }
+
+      document.getElementById('final-turtle-score').textContent = `${turtle.score} 分`;
+      document.getElementById('final-turtle-stats').innerHTML =
+        `🪼 吃到食物：<strong>${turtle.eatenCount}</strong> 個 ｜ 🔥 巨大化：<strong>${turtle.giantCount}</strong> 次<br>` +
+        `🌟 Fever：<strong>${turtle.feverCount}</strong> 次 ｜ 🕸️ 中網：<strong>${turtle.netHitCount}</strong> 次 ｜ 🗑️ 垃圾：<strong>${turtle.trashHitCount}</strong> 次`;
+
+      document.getElementById('final-shark-score').textContent = `${shark.score} 分`;
+      document.getElementById('final-shark-stats').innerHTML =
+        `🐟 吃到食物：<strong>${shark.eatenCount}</strong> 個 ｜ 🔥 巨大化：<strong>${shark.giantCount}</strong> 次<br>` +
+        `🌟 Fever：<strong>${shark.feverCount}</strong> 次 ｜ 🕸️ 中網：<strong>${shark.netHitCount}</strong> 次 ｜ 🗑️ 垃圾：<strong>${shark.trashHitCount}</strong> 次`;
+
+      elGameoverOverlay.classList.remove('hidden');
+    }
+
+    function updateScoreHUD() {
+      elTurtleScore.textContent = turtle.score;
+      elSharkScore.textContent = shark.score;
+
+      // 更新海龜狀態徽章（Fever / 被網困住 / 減速 / 2倍巨大化 / 連吃進度）
+      if (turtle.feverTimer > 0) {
+        elTurtleComboBadge.textContent = `🌟 FEVER ${turtle.feverTimer.toFixed(1)}s`;
+        elTurtleComboBadge.classList.add('giant');
+        elTurtleCard.classList.add('fever-glow');
+        elTurtleFeverWrap.classList.add('active');
+        elTurtleFeverFill.style.width = `${Math.max(0, (turtle.feverTimer / 5) * 100)}%`;
+      } else {
+        elTurtleCard.classList.remove('fever-glow');
+        elTurtleFeverWrap.classList.remove('active');
+        if (turtle.trappedTimer > 0) {
+          elTurtleComboBadge.textContent = `🕸️ 網住 ${turtle.trappedTimer.toFixed(1)}s`;
+          elTurtleComboBadge.classList.remove('giant');
+        } else if (turtle.slowTimer > 0) {
+          elTurtleComboBadge.textContent = `🤿 減速 ${turtle.slowTimer.toFixed(1)}s`;
+          elTurtleComboBadge.classList.remove('giant');
+        } else if (turtle.targetScale >= 3.0) {
+          elTurtleComboBadge.textContent = '👑 3X 超巨大化!';
+          elTurtleComboBadge.classList.add('giant');
+        } else if (turtle.isGiant) {
+          elTurtleComboBadge.textContent = `🔥 2X (${turtle.combo}/6)`;
+          elTurtleComboBadge.classList.add('giant');
+        } else {
+          elTurtleComboBadge.textContent = `連吃 ${turtle.combo}/3`;
+          elTurtleComboBadge.classList.remove('giant');
+        }
+      }
+
+      // 更新鯊魚狀態徽章（Fever / 被網困住 / 減速 / 2倍巨大化 / 連吃進度）
+      if (shark.feverTimer > 0) {
+        elSharkComboBadge.textContent = `🌟 FEVER ${shark.feverTimer.toFixed(1)}s`;
+        elSharkComboBadge.classList.add('giant');
+        elSharkCard.classList.add('fever-glow');
+        elSharkFeverWrap.classList.add('active');
+        elSharkFeverFill.style.width = `${Math.max(0, (shark.feverTimer / 5) * 100)}%`;
+      } else {
+        elSharkCard.classList.remove('fever-glow');
+        elSharkFeverWrap.classList.remove('active');
+        if (shark.trappedTimer > 0) {
+          elSharkComboBadge.textContent = `🕸️ 網住 ${shark.trappedTimer.toFixed(1)}s`;
+          elSharkComboBadge.classList.remove('giant');
+        } else if (shark.slowTimer > 0) {
+          elSharkComboBadge.textContent = `🤿 減速 ${shark.slowTimer.toFixed(1)}s`;
+          elSharkComboBadge.classList.remove('giant');
+        } else if (shark.targetScale >= 3.0) {
+          elSharkComboBadge.textContent = '👑 3X 超巨大化!';
+          elSharkComboBadge.classList.add('giant');
+        } else if (shark.isGiant) {
+          elSharkComboBadge.textContent = `🔥 2X (${shark.combo}/6)`;
+          elSharkComboBadge.classList.add('giant');
+        } else {
+          elSharkComboBadge.textContent = `連吃 ${shark.combo}/3`;
+          elSharkComboBadge.classList.remove('giant');
+        }
+      }
+    }
+
+    function bumpScoreCard(cardEl) {
+      cardEl.classList.remove('bump');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('bump');
+      setTimeout(() => cardEl.classList.remove('bump'), 160);
+    }
+
+    /**
+     * ============================================================================
+     * 實體生成與特效輔助
+     * ============================================================================
+     */
+    const TRASH_TYPES = ['bag', 'bottle', 'can', 'net'];
+
+    function spawnEntity(customX, customY, customKind) {
+      const topY = getCeilingY() + 26;
+      const bottomY = getFloorY() - 26;
+      const y = customY !== undefined ? customY : topY + Math.random() * (bottomY - topY);
+      const x = customX !== undefined ? customX : width + 55;
+
+      let kind = customKind;
+      if (!kind) {
+        const roll = Math.random();
+        if (roll < 0.36) {
+          kind = 'jellyfish';
+        } else if (roll < 0.72) {
+          kind = 'fish';
+        } else {
+          kind = 'trash';
+        }
+      }
+
+      // 隨時間推進略微增加捲動速度，提升後半段刺激感（整體移動速度加快）
+      const difficultyBoost = 1 + ((60 - timeLeft) / 60) * 0.4;
+      const baseSpeed = (255 + Math.random() * 95) * difficultyBoost;
+      // 食物有 16% 機率生成為稀有「巨大水母 / 巨大魚」（體型 2 倍、吃到 +5 分）
+      const isBigFood = (kind === 'jellyfish' || kind === 'fish') && Math.random() < 0.16;
+
+      entities.push({
+        kind,
+        isBig: isBigFood,
+        points: isBigFood ? 5 : 1,
+        subType: kind === 'trash' ? TRASH_TYPES[Math.floor(Math.random() * TRASH_TYPES.length)] : null,
+        x,
+        y,
+        baseY: y,
+        radius: kind === 'fever' ? 26 : (kind === 'trash' ? 23 : (kind === 'diver' ? 28 : (isBigFood ? 38 : 22))),
+        speed: kind === 'fever' ? baseSpeed * 0.94 : (kind === 'diver' ? baseSpeed * 0.78 : (isBigFood ? baseSpeed * 0.85 : baseSpeed)),
+        phase: Math.random() * Math.PI * 2,
+        ampY: kind === 'fever' ? 22 : (kind === 'diver' ? 16 : (kind === 'jellyfish' ? 18 + Math.random() * 14 : (kind === 'fish' ? 8 + Math.random() * 8 : 5))),
+        freqY: kind === 'jellyfish' ? 2.4 : 3.2,
+        rotation: (Math.random() - 0.5) * 0.4,
+        rotSpeed: kind === 'trash' ? (Math.random() - 0.5) * 1.4 : (kind === 'fever' ? 1.8 : 0),
+        fishColor: isBigFood ? '#f59e0b' : (Math.random() < 0.5 ? '#fb923c' : '#facc15')
+      });
+    }
+
+    // 處理角色成功吃到食物（一般食物 +1 分，巨大水母/巨大魚 +5 分；累計連吃 3 次觸發 2 倍巨大化）
+    function handlePlayerEatFood(player, cardEl, ent, isFeverEat = false) {
+      const isShark = player.type === 'shark';
+      const gainedPoints = ent.points || 1;
+      const isBig = Boolean(ent.isBig);
+      player.score += gainedPoints;
+      player.eatenCount += 1;
+      player.combo += 1;
+
+      if (isBig) {
+        sound.playGrow();
+        screenShake = 6;
+      } else {
+        sound.playEat(isShark);
+      }
+      bumpScoreCard(cardEl);
+
+      const foodIcon = ent.kind === 'jellyfish' ? '🪼' : '🐟';
+      const particleColor = isBig ? '#fde047' : (isFeverEat ? '#fde047' : (isShark ? '#93c5fd' : '#6ee7b7'));
+      addParticles(ent.x, ent.y, particleColor, isBig ? 24 : (isFeverEat ? 16 : 12));
+
+      let labelText = `${foodIcon} +${gainedPoints}`;
+      if (isBig && isFeverEat) {
+        labelText = `👑巨大${foodIcon} +${gainedPoints} FEVER!`;
+      } else if (isBig) {
+        labelText = `👑巨大${foodIcon} +${gainedPoints}!`;
+      } else if (isFeverEat) {
+        labelText = `${foodIcon} +1 FEVER!`;
+      }
+      // 連續吃到 3 次食物觸發 2 倍巨大化；再連吃 3 次（共 6 次）進化為 3 倍超巨大化（持續直到撞到垃圾才縮小）
+      if (player.targetScale < 2.0 && player.combo >= 3) {
+        player.isGiant = true;
+        player.targetScale = 2.0;
+        player.giantCount += 1;
+        sound.playGrow();
+        screenShake = 6;
+        addParticles(player.x, player.y, '#facc15', 22);
+        addFloatingText(player.x, player.y - player.radius * 2 - 20, '🔥 連吃3次！2倍巨大化！', '#fde047');
+      } else if (player.targetScale >= 2.0 && player.targetScale < 3.0 && player.combo >= 6) {
+        player.isGiant = true;
+        player.targetScale = 3.0;
+        player.giantCount += 1;
+        sound.playGrow();
+        screenShake = 9;
+        addParticles(player.x, player.y, '#f472b6', 30);
+        addFloatingText(player.x, player.y - player.radius * 2.5 - 24, '👑 再連吃3次！3倍超巨大化！', '#fde047');
+      } else {
+        addFloatingText(player.x, player.y - player.radius - 14, labelText, '#ffffff');
+      }
+
+      updateScoreHUD();
+    }
+
+    // 處理角色撞到海洋垃圾（扣 1 分、連吃歸零，若處於巨大化則縮小；Fever 期間無敵不會縮小也不扣分）
+    function handlePlayerHitTrash(player, cardEl, ent) {
+      if (player.feverTimer > 0) {
+        sound.playBubble();
+        addParticles(ent.x, ent.y, '#fde047', 16);
+        addFloatingText(player.x, player.y - player.radius - 16, '🛡️ FEVER 無敵彈開!', '#fde047');
+        return;
+      }
+
+      const wasGiant = player.isGiant;
+      player.score = Math.max(0, player.score - 1);
+      player.trashHitCount += 1;
+      player.stunTimer = 0.65;
+      player.combo = 0;
+
+      if (wasGiant) {
+        player.isGiant = false;
+        player.targetScale = 1.0;
+        sound.playShrink();
+      } else {
+        sound.playTrash();
+      }
+
+      bumpScoreCard(cardEl);
+      screenShake = 9;
+      addParticles(ent.x, ent.y, '#f87171', 16);
+      addFloatingText(
+        player.x,
+        player.y - player.radius - 14,
+        wasGiant ? '💥 -1 巨大化解除！' : '🗑️ -1',
+        '#fca5a5'
+      );
+      updateScoreHUD();
+    }
+
+    // 生成海面巡航漁船
+    function spawnFishingBoat() {
+      boats.push({
+        x: width + 95,
+        y: Math.max(46, getCeilingY() - 18),
+        vx: -110 - Math.random() * 35,
+        bobPhase: Math.random() * Math.PI * 2,
+        dropX: width * (0.28 + Math.random() * 0.48),
+        hasDropped: false
+      });
+    }
+
+    // 啟動 5 秒 Fever 狂熱模式（同時掙脫魚網與減速束縛）
+    function activateFever(player, cardEl) {
+      player.feverTimer = 5.0;
+      player.trappedTimer = 0;
+      player.slowTimer = 0;
+      player.feverCount += 1;
+      sound.playFever();
+      screenShake = 7;
+      bumpScoreCard(cardEl);
+      addParticles(player.x, player.y, '#fde047', 28);
+      addFloatingText(player.x, player.y - player.radius - 30, '🌟 FEVER 5秒全畫面通吃!', '#fde047');
+      updateScoreHUD();
+    }
+
+    // 處理角色碰到潛水員（上下移動速度變慢 3 秒）
+    function handlePlayerHitDiver(player, cardEl, ent) {
+      if (player.feverTimer > 0) {
+        sound.playBubble();
+        addParticles(ent.x, ent.y, '#fde047', 14);
+        addFloatingText(player.x, player.y - player.radius - 18, '🛡️ FEVER 靈活閃過!', '#fde047');
+        return;
+      }
+
+      player.slowTimer = 3.0;
+      sound.playTrash();
+      bumpScoreCard(cardEl);
+      addParticles(ent.x, ent.y, '#38bdf8', 14);
+      addFloatingText(player.x, player.y - player.radius - 18, '🤿 碰到潛水員！減速 3 秒', '#7dd3fc');
+      updateScoreHUD();
+    }
+    // 生成海面巡邏海鳥（單隻海鳥會俯衝吃掉水面 1/3 高度內的魚和水母；海鳥群成員則會搶食全畫面的食物）
+    function spawnSeabird(offsetX = 0, offsetY = 0, speedBoost = 0, isFlock = false) {
+      const baseHeight = Math.max(30, getCeilingY() - 34 + offsetY);
+      seabirds.push({
+        x: width + 70 + offsetX,
+        y: baseHeight,
+        baseY: baseHeight,
+        vx: -235 - Math.random() * 55 - speedBoost,
+        vy: 0,
+        wingPhase: Math.random() * Math.PI * 2,
+        isFlock,
+        state: 'PATROL', // 'PATROL' | 'DIVING' | 'ASCENDING'
+        targetEnt: null
+      });
+    }
+    // 低機率觸發大量海鳥群搶食事件（一次出動 6~8 隻海鳥，3 秒內極速俯衝搶食全畫面的魚和水母）
+    function spawnSeabirdFlock() {
+      hasTriggeredBirdFlock = true;
+      birdFlockTimer = 3.0;
+      const flockCount = 6 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < flockCount; i++) {
+        const offsetX = (i - 1) * 28 + (Math.random() - 0.5) * 14;
+        const offsetY = (i % 3 - 1) * 11 + (Math.random() - 0.5) * 6;
+        spawnSeabird(offsetX, offsetY, 175 + Math.random() * 45, true);
+      }
+      addFloatingText(width * 0.58, Math.max(75, getCeilingY() - 6), '🕊️⚠️ 海鳥群3秒極速搶食襲來！', '#fde047');
+    }
+
+    // 從漁船位置撒下捕魚網
+    function spawnFishingNet(x, y) {
+      entities.push({
+        kind: 'fishing_net',
+        x,
+        y,
+        baseY: y,
+        vx: -115 - Math.random() * 30,
+        vy: 58 + Math.random() * 24,
+        radius: 30,
+        phase: Math.random() * Math.PI * 2,
+        rotation: (Math.random() - 0.5) * 0.25,
+        rotSpeed: (Math.random() - 0.5) * 0.45
+      });
+    }
+
+    // 處理角色撞到漁船撒下的捕魚網（定在原地無法上下動彈 2.5 秒）
+    function handlePlayerHitNet(player, cardEl, ent) {
+      if (player.feverTimer > 0) {
+        sound.playBubble();
+        addParticles(ent.x, ent.y, '#fde047', 16);
+        addFloatingText(player.x, player.y - player.radius - 18, '🛡️ FEVER 衝破魚網!', '#fde047');
+        return;
+      }
+
+      player.trappedTimer = 2.5;
+      player.vy = 0;
+      player.netHitCount += 1;
+      sound.playTrash();
+      bumpScoreCard(cardEl);
+      screenShake = 7;
+      addParticles(ent.x, ent.y, '#fbbf24', 18);
+      addFloatingText(player.x, player.y - player.radius - 20, '🕸️ 被魚網困住！無法上下 2.5s', '#fde047');
+      updateScoreHUD();
+    }
+
+    function addParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const speed = 45 + Math.random() * 110;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 20,
+          r: 3 + Math.random() * 4.5,
+          color,
+          alpha: 1,
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        alpha: 1,
+        vy: -55,
+        life: 0.9
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 物理與遊戲邏輯更新
+     * ============================================================================
+     */
+    function updatePlayer(player, isRising, dt) {
+      // 平滑過渡體型縮放比例（1x <-> 2x）與前後互換水平位置
+      player.scale += (player.targetScale - player.scale) * Math.min(1, dt * 8.5);
+      player.radius = player.baseRadius * player.scale;
+      player.x += (player.targetX - player.x) * Math.min(1, dt * 7.5);
+
+      // 更新 Fever 5 秒倒數
+      if (player.feverTimer > 0) {
+        player.feverTimer = Math.max(0, player.feverTimer - dt);
+      }
+
+      // 更新被漁網困住時間與潛水員減速時間
+      if (player.trappedTimer > 0) {
+        player.trappedTimer = Math.max(0, player.trappedTimer - dt);
+      }
+      if (player.slowTimer > 0) {
+        player.slowTimer = Math.max(0, player.slowTimer - dt);
+      }
+
+      const ceilingY = getCeilingY() + player.radius * 0.72;
+      const floorY = getFloorY() - player.radius * 0.48;
+
+      // 若被魚網纏住，垂直速度強制歸零（無法上浮也無法下沉）
+      if (player.trappedTimer > 0) {
+        player.vy = 0;
+        player.animPhase += dt * 18; // 掙扎快速擺動
+        if (player.stunTimer > 0) player.stunTimer = Math.max(0, player.stunTimer - dt);
+        if (player.ignoreCooldown > 0) player.ignoreCooldown = Math.max(0, player.ignoreCooldown - dt);
+        return;
+      }
+
+      // 整體游動反應速度提升；若碰到潛水員則減速為 0.42 倍
+      const speedMult = player.slowTimer > 0 ? 0.42 : 1.0;
+      const gravity = 820 * speedMult;
+      const swimLift = -1680 * speedMult;
+
+      player.vy += gravity * dt;
+      if (isRising) {
+        player.vy += swimLift * dt;
+        // 產生推進小氣泡
+        if (Math.random() < 0.35) {
+          particles.push({
+            x: player.x - player.radius * 0.8,
+            y: player.y + (Math.random() - 0.5) * 14 * player.scale,
+            vx: -60 - Math.random() * 40,
+            vy: -30 - Math.random() * 30,
+            r: (2 + Math.random() * 3) * Math.sqrt(player.scale),
+            color: player.feverTimer > 0 ? 'rgba(253,224,71,0.85)' : 'rgba(255,255,255,0.75)',
+            alpha: 0.9,
+            life: 0.45
+          });
+        }
+      }
+
+      // 限制最大上下速度（減速狀態下上限同步降低）
+      const maxUp = -460 * speedMult;
+      const maxDown = 430 * speedMult;
+      player.vy = Math.max(maxUp, Math.min(maxDown, player.vy));
+      player.y += player.vy * dt;
+
+      // 邊界限制（海面與海床）
+      if (player.y < ceilingY) {
+        player.y = ceilingY;
+        if (player.vy < 0) player.vy = 0;
+      }
+      if (player.y > floorY) {
+        player.y = floorY;
+        player.vy = 0;
+      }
+
+      // 動畫與冷卻計時更新
+      player.animPhase += dt * (isRising ? 14 : 7);
+      if (player.stunTimer > 0) player.stunTimer = Math.max(0, player.stunTimer - dt);
+      if (player.ignoreCooldown > 0) player.ignoreCooldown = Math.max(0, player.ignoreCooldown - dt);
+    }
+
+    function updateGame(dt) {
+      // 主迴圈精準控制 GO! 顯示倒數，保證必定消失
+      if (goBannerTimer > 0) {
+        goBannerTimer -= dt;
+        if (goBannerTimer <= 0) {
+          goBannerTimer = 0;
+          elCountdownDisplay.classList.add('hidden');
+        }
+      }
+
+      // 海洋背景持續捲動（呈現角色由左向右前進感，速度加快）
+      const bgScrollSpeed = gameState === 'PLAYING' ? 205 : 75;
+      scrollDistance += bgScrollSpeed * dt;
+
+      // 背景氣泡更新
+      for (const b of bgBubbles) {
+        b.y -= b.speedY * dt;
+        b.x -= bgScrollSpeed * 0.35 * dt;
+        b.wobble += dt * 2.5;
+        if (b.y < -10) {
+          b.y = height + 10;
+          b.x = Math.random() * width;
+        }
+        if (b.x < -10) b.x = width + 10;
+      }
+
+      // 海底水草捲動
+      for (const w of seaweeds) {
+        w.x -= bgScrollSpeed * 0.85 * dt;
+        w.phase += dt * 2.4;
+        if (w.x < -50) {
+          w.x = width + 50;
+        }
+      }
+
+      // 遠景珊瑚礁視差捲動
+      for (const h of coralHills) {
+        h.x -= bgScrollSpeed * 0.35 * dt;
+        if (h.x + h.w < -40) {
+          h.x = width + 40;
+        }
+      }
+
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 28);
+      }
+
+      // 粒子與漂浮文字更新
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        p.alpha = Math.max(0, p.life * 1.6);
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        ft.alpha = Math.min(1, ft.life * 1.5);
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      if (gameState !== 'PLAYING') {
+        // 非遊玩狀態讓角色在海床輕鬆擺動
+        turtle.animPhase += dt * 5;
+        shark.animPhase += dt * 5;
+        return;
+      }
+
+      // 60 秒倒數更新
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        elTimerText.textContent = '0';
+        finishGame();
+        return;
+      }
+
+      const displaySec = Math.ceil(timeLeft);
+      elTimerText.textContent = displaySec;
+      if (displaySec <= 10) {
+        elTimerBox.classList.add('urgent');
+      }
+
+      // 每 6 秒定時前後互換海龜與鯊魚的水平站位，確保雙方搶食公平
+      positionSwapTimer -= dt;
+      if (positionSwapTimer <= 0) {
+        positionSwapTimer = 6.0;
+        isSwappedPosition = !isSwappedPosition;
+        const backX = Math.max(75, Math.min(width * 0.24, 250));
+        const gapX = Math.max(38, Math.min(width * 0.05, 52));
+        const frontX = backX + gapX;
+        turtle.targetX = isSwappedPosition ? frontX : backX;
+        shark.targetX = isSwappedPosition ? backX : frontX;
+
+        sound.playBubble();
+        const midX = (turtle.x + shark.x) * 0.5;
+        const midY = (turtle.y + shark.y) * 0.5;
+        addParticles(turtle.x, turtle.y, '#6ee7b7', 10);
+        addParticles(shark.x, shark.y, '#93c5fd', 10);
+        addFloatingText(
+          midX,
+          Math.max(getCeilingY() + 30, midY - 40),
+          isSwappedPosition ? '🔄 前後互換！海龜領先' : '🔄 前後互換！鯊魚領先',
+          '#fde047'
+        );
+      }
+
+      // 更新兩位玩家物理位置
+      updatePlayer(turtle, input.turtleUp, dt);
+      updatePlayer(shark, input.sharkUp, dt);
+      if (
+        turtle.feverTimer > 0 || shark.feverTimer > 0 ||
+        turtle.trappedTimer > 0 || shark.trappedTimer > 0 ||
+        turtle.slowTimer > 0 || shark.slowTimer > 0
+      ) {
+        updateScoreHUD();
+      }
+      // 更新海鳥巡邏與俯衝吃食物邏輯（單隻海鳥限水面 1/3；大量海鳥群則在 3 秒內極速搶食全畫面食物）
+      if (birdFlockTimer > 0) {
+        birdFlockTimer = Math.max(0, birdFlockTimer - dt);
+      }
+      const topThirdLimitY = getCeilingY() + (getFloorY() - getCeilingY()) / 3;
+      const hasActiveFever = turtle.feverTimer > 0 || shark.feverTimer > 0;
+
+      for (let i = seabirds.length - 1; i >= 0; i--) {
+        const bird = seabirds[i];
+        bird.wingPhase += dt * (bird.state === 'DIVING' ? 25 : 14);
+        const depthLimitY = bird.isFlock ? getFloorY() : topThirdLimitY;
+        const detectRangeX = bird.isFlock ? width : 170;
+
+        // 海鳥群 3 秒限時一到，立即停止俯衝並高速朝左上飛離畫面
+        if (bird.isFlock && birdFlockTimer <= 0) {
+          if (bird.targetEnt) {
+            bird.targetEnt.targetedByBird = false;
+            bird.targetEnt = null;
+          }
+          bird.state = 'LEAVING';
+          bird.x -= 560 * dt;
+          bird.y -= 240 * dt;
+          if (bird.x < -120 || bird.y < -80) {
+            seabirds.splice(i, 1);
+          }
+          continue;
+        }
+
+        if (bird.state === 'PATROL') {
+          bird.x += bird.vx * dt;
+          bird.y = bird.baseY + Math.sin(bird.wingPhase * 0.4) * 5;
+
+          // 若玩家正開啟 Fever 狂熱，讓玩家優先磁吸；否則搜尋可搶食的魚或水母
+          if (!hasActiveFever) {
+            let bestTarget = null;
+            let bestDist = Infinity;
+            for (const ent of entities) {
+              if (
+                (ent.kind === 'fish' || ent.kind === 'jellyfish') &&
+                !ent.targetedByBird &&
+                ent.y <= depthLimitY &&
+                ent.x > 110 &&
+                ent.x < width - 25 &&
+                Math.abs(ent.x - bird.x) < detectRangeX
+              ) {
+                const d = Math.hypot(ent.x - bird.x, ent.y - bird.y);
+                if (d < bestDist) {
+                  bestDist = d;
+                  bestTarget = ent;
+                }
+              }
+            }
+            if (bestTarget) {
+              bird.state = 'DIVING';
+              bird.targetEnt = bestTarget;
+              bestTarget.targetedByBird = true;
+            }
+          }
+        } else if (bird.state === 'DIVING') {
+          const target = bird.targetEnt;
+          const idx = entities.indexOf(target);
+          // 若目標已被玩家吃掉、玩家開啟 Fever 或超出深度限制，則取消俯衝拉升回天空
+          if (hasActiveFever || !target || idx === -1 || target.y > depthLimitY + 18) {
+            if (target) target.targetedByBird = false;
+            bird.targetEnt = null;
+            bird.state = 'ASCENDING';
+          } else {
+            const dx = target.x - bird.x;
+            const dy = target.y - bird.y;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const diveSpeed = bird.isFlock ? 940 : 520;
+            bird.x += (dx / dist) * diveSpeed * dt;
+            bird.y += (dy / dist) * diveSpeed * dt;
+
+            if (dist < 28) {
+              // 海鳥成功叼走食物！
+              const eatenIcon = target.kind === 'jellyfish' ? '🪼' : '🐟';
+              addParticles(target.x, target.y, '#bae6fd', 12);
+              addFloatingText(target.x, target.y - 10, `🕊️ 海鳥搶走${eatenIcon}!`, '#e0f2fe');
+              entities.splice(idx, 1);
+              bird.targetEnt = null;
+              bird.state = 'ASCENDING';
+            }
+          }
+        } else if (bird.state === 'ASCENDING') {
+          bird.x += bird.vx * (bird.isFlock ? 1.35 : 1.15) * dt;
+          bird.y += (bird.baseY - bird.y) * Math.min(1, dt * 4.5);
+          if (Math.abs(bird.y - bird.baseY) < 4) {
+            bird.y = bird.baseY;
+            bird.state = 'PATROL';
+          }
+        }
+
+        if (bird.x < -110) {
+          if (bird.targetEnt) bird.targetEnt.targetedByBird = false;
+          seabirds.splice(i, 1);
+        }
+      }
+
+      // 不定期生成海面巡邏海鳥（低機率觸發大量海鳥群搶食，且每局至少保底發生一次）
+      birdSpawnTimer -= dt;
+      const shouldForceFlock = !hasTriggeredBirdFlock && timeLeft <= guaranteedFlockTime;
+      if (birdSpawnTimer <= 0 || shouldForceFlock) {
+        if (shouldForceFlock || Math.random() < 0.24) {
+          spawnSeabirdFlock();
+          birdSpawnTimer = 11.0 + Math.random() * 5.0;
+        } else {
+          spawnSeabird();
+          birdSpawnTimer = 6.5 + Math.random() * 4.5;
+        }
+      }
+
+      // 不定期生成海中潛水員（碰到會變慢 3 秒）
+      diverSpawnTimer -= dt;
+      if (diverSpawnTimer <= 0) {
+        spawnEntity(width + 65, undefined, 'diver');
+        diverSpawnTimer = 8.0 + Math.random() * 5.0;
+      }
+
+      // 低機率生成海面漁船（整局約出現 2~3 艘）
+      boatSpawnTimer -= dt;
+      if (boatSpawnTimer <= 0) {
+        spawnFishingBoat();
+        boatSpawnTimer = 16 + Math.random() * 8;
+      }
+
+      // 更新海面漁船航行與撒網行為
+      for (let i = boats.length - 1; i >= 0; i--) {
+        const boat = boats[i];
+        boat.x += boat.vx * dt;
+        boat.bobPhase += dt * 3.5;
+
+        if (!boat.hasDropped && boat.x <= boat.dropX) {
+          boat.hasDropped = true;
+          spawnFishingNet(boat.x + 36, boat.y + 18);
+          addFloatingText(boat.x, boat.y + 34, '🚢 漁船撒網！', '#fde047');
+        }
+
+        if (boat.x < -150) {
+          boats.splice(i, 1);
+        }
+      }
+
+      // 定期生成 Fever 黃金海星狂熱道具（整局約出現 3~4 次）
+      feverSpawnTimer -= dt;
+      if (feverSpawnTimer <= 0) {
+        spawnEntity(width + 60, undefined, 'fever');
+        feverSpawnTimer = 11.5 + Math.random() * 4.5;
+      }
+
+      // 定時生成食物與海洋垃圾（隨移動速度加快縮短生成間隔）
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnEntity();
+        // 偶爾同時生成成對食物增加雙人互動性
+        if (Math.random() < 0.32) {
+          const isJelly = Math.random() < 0.5;
+          spawnEntity(width + 115, undefined, isJelly ? 'jellyfish' : 'fish');
+        }
+        const minInterval = 0.4;
+        const maxInterval = 0.74 - ((60 - timeLeft) / 60) * 0.2;
+        spawnTimer = minInterval + Math.random() * Math.max(0.14, maxInterval - minInterval);
+      }
+
+      // 更新所有海洋實體並進行碰撞與 Fever 全畫面磁吸偵測
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        const isFood = ent.kind === 'jellyfish' || ent.kind === 'fish';
+
+        // 判斷是否有玩家處於 Fever 狂熱狀態：全畫面所有食物（含對手食物）皆會高速飛向 Fever 玩家被通吃！
+        let feverCollector = null;
+        if (isFood) {
+          if (turtle.feverTimer > 0 && shark.feverTimer > 0) {
+            const dT = Math.hypot(turtle.x - ent.x, turtle.y - ent.y);
+            const dS = Math.hypot(shark.x - ent.x, shark.y - ent.y);
+            feverCollector = dT <= dS ? turtle : shark;
+          } else if (turtle.feverTimer > 0) {
+            feverCollector = turtle;
+          } else if (shark.feverTimer > 0) {
+            feverCollector = shark;
+          }
+        }
+
+        if (feverCollector) {
+          // 強力彩虹磁吸牽引至 Fever 角色中心
+          const dx = feverCollector.x - ent.x;
+          const dy = feverCollector.y - ent.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const pullSpeed = 880;
+          ent.x += (dx / dist) * pullSpeed * dt;
+          ent.y += (dy / dist) * pullSpeed * dt;
+          ent.baseY = ent.y;
+
+          if (dist < feverCollector.radius + ent.radius + 10) {
+            const cardEl = feverCollector === turtle ? elTurtleCard : elSharkCard;
+            handlePlayerEatFood(feverCollector, cardEl, ent, true);
+            entities.splice(i, 1);
+            continue;
+          }
+        } else if (ent.kind === 'fishing_net') {
+          ent.x += ent.vx * dt;
+          ent.y += ent.vy * dt;
+          ent.phase += dt * 3;
+          ent.rotation += ent.rotSpeed * dt;
+
+          // 沉到海床後停留並緩慢向左漂流
+          const floorLimit = getFloorY() - 18;
+          if (ent.y > floorLimit) {
+            ent.y = floorLimit;
+            ent.vy = 0;
+            ent.vx = -145;
+          }
+        } else {
+          ent.x -= ent.speed * dt;
+          ent.phase += ent.freqY * dt;
+          ent.y = ent.baseY + Math.sin(ent.phase) * ent.ampY;
+          ent.rotation += ent.rotSpeed * dt;
+        }
+
+        if (ent.x < -80) {
+          entities.splice(i, 1);
+          continue;
+        }
+
+        // 檢查與海龜碰撞
+        const distTurtle = Math.hypot(turtle.x - ent.x, turtle.y - ent.y);
+        if (distTurtle < turtle.radius + ent.radius - 4) {
+          if (ent.kind === 'fever') {
+            activateFever(turtle, elTurtleCard);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'fishing_net') {
+            handlePlayerHitNet(turtle, elTurtleCard, ent);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'diver') {
+            if (!ent.hitTurtle) {
+              ent.hitTurtle = true;
+              handlePlayerHitDiver(turtle, elTurtleCard, ent);
+            }
+            continue;
+          } else if (ent.kind === 'jellyfish' || (ent.kind === 'fish' && turtle.feverTimer > 0)) {
+            handlePlayerEatFood(turtle, elTurtleCard, ent, turtle.feverTimer > 0);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'trash') {
+            if (turtle.stunTimer <= 0) {
+              handlePlayerHitTrash(turtle, elTurtleCard, ent);
+            }
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'fish' && turtle.ignoreCooldown <= 0) {
+            turtle.ignoreCooldown = 1.2;
+            addFloatingText(turtle.x, turtle.y - turtle.radius - 12, '不吃魚喔~', 'rgba(255,255,255,0.75)');
+          }
+        }
+
+        // 檢查與鯊魚碰撞
+        const distShark = Math.hypot(shark.x - ent.x, shark.y - ent.y);
+        if (distShark < shark.radius + ent.radius - 4) {
+          if (ent.kind === 'fever') {
+            activateFever(shark, elSharkCard);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'fishing_net') {
+            handlePlayerHitNet(shark, elSharkCard, ent);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'diver') {
+            if (!ent.hitShark) {
+              ent.hitShark = true;
+              handlePlayerHitDiver(shark, elSharkCard, ent);
+            }
+            continue;
+          } else if (ent.kind === 'fish' || (ent.kind === 'jellyfish' && shark.feverTimer > 0)) {
+            handlePlayerEatFood(shark, elSharkCard, ent, shark.feverTimer > 0);
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'trash') {
+            if (shark.stunTimer <= 0) {
+              handlePlayerHitTrash(shark, elSharkCard, ent);
+            }
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.kind === 'jellyfish' && shark.ignoreCooldown <= 0) {
+            shark.ignoreCooldown = 1.2;
+            addFloatingText(shark.x, shark.y - shark.radius - 12, '不吃水母~', 'rgba(255,255,255,0.75)');
+          }
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * Canvas 精緻向量美術繪製
+     * ============================================================================
+     */
+    function drawBackground() {
+      const ceilY = getCeilingY();
+      const surfaceY = ceilY - 12;
+
+      // 0. 海面以上：很淡的晴朗天藍色漸層
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, surfaceY + 8);
+      skyGrad.addColorStop(0, '#e0f2fe');
+      skyGrad.addColorStop(0.65, '#f0f9ff');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, surfaceY + 8);
+
+      // 1. 海面以下：深海漸層背景（沿著波浪線起伏填充）
+      const oceanGrad = ctx.createLinearGradient(0, surfaceY, 0, height);
+      oceanGrad.addColorStop(0, '#0ea5e9');
+      oceanGrad.addColorStop(0.22, '#0284c7');
+      oceanGrad.addColorStop(0.68, '#0369a1');
+      oceanGrad.addColorStop(1, '#082f49');
+      ctx.fillStyle = oceanGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, surfaceY);
+      for (let x = 0; x <= width; x += 24) {
+        const wy = surfaceY + Math.sin((x + scrollDistance * 0.8) * 0.03) * 4;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. 陽光穿透海面的斜向光束（限制於海面以下）
+      ctx.save();
+      for (let i = 0; i < 5; i++) {
+        const beamX = ((i * width * 0.28 - scrollDistance * 0.12) % (width + 260)) - 130;
+        const beamGrad = ctx.createLinearGradient(beamX, surfaceY, beamX + 90, height * 0.78);
+        beamGrad.addColorStop(0, 'rgba(224, 242, 254, 0.26)');
+        beamGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(beamX, surfaceY);
+        ctx.lineTo(beamX + 85, surfaceY);
+        ctx.lineTo(beamX + 210, height * 0.8);
+        ctx.lineTo(beamX + 60, height * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. 遠景珊瑚礁剪影
+      const floorY = getFloorY();
+      ctx.fillStyle = 'rgba(7, 46, 77, 0.65)';
+      for (const h of coralHills) {
+        ctx.beginPath();
+        ctx.moveTo(h.x, floorY + 15);
+        ctx.quadraticCurveTo(h.x + h.w * 0.5, floorY - h.h, h.x + h.w, floorY + 15);
+        ctx.fill();
+      }
+
+      // 4. 上升裝飾氣泡（僅顯示於海面以下）
+      for (const b of bgBubbles) {
+        if (b.y < surfaceY + 4) continue;
+        const bx = b.x + Math.sin(b.wobble) * 5;
+        ctx.beginPath();
+        ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.38)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+      }
+
+      // 5. 海面波浪線
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += 24) {
+        const wy = surfaceY + Math.sin((x + scrollDistance * 0.8) * 0.03) * 4;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. 海底水草
+      for (const w of seaweeds) {
+        ctx.save();
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w.x, floorY + 12);
+        const segH = w.height / w.segments;
+        for (let s = 1; s <= w.segments; s++) {
+          const sway = Math.sin(w.phase + s * 0.8) * (s * 3.5);
+          ctx.lineTo(w.x + sway, floorY + 12 - s * segH);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 7. 海底沙灘海床
+      const sandGrad = ctx.createLinearGradient(0, floorY, 0, height);
+      sandGrad.addColorStop(0, '#eab308');
+      sandGrad.addColorStop(0.25, '#ca8a04');
+      sandGrad.addColorStop(1, '#854d0e');
+      ctx.fillStyle = sandGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, floorY + 6);
+      for (let x = 0; x <= width; x += 40) {
+        const sy = floorY + 6 + Math.sin((x + scrollDistance) * 0.025) * 4;
+        ctx.lineTo(x, sy);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 繪製綠蠵龜（朝右游動，支援 2 倍巨大化與 Fever 狂熱光環）
+    function drawTurtle(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Fever 狂熱彩虹旋轉光環
+      if (p.feverTimer > 0) {
+        ctx.save();
+        ctx.rotate(scrollDistance * 0.03);
+        const auraR = p.radius + 16 + Math.sin(p.animPhase * 1.5) * 4;
+        const auraGrad = ctx.createRadialGradient(0, 0, p.radius * 0.5, 0, 0, auraR);
+        auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.1)');
+        auraGrad.addColorStop(0.7, 'rgba(52, 211, 153, 0.45)');
+        auraGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (p.isGiant) {
+        const giantGrad = ctx.createRadialGradient(0, 0, p.radius * 0.6, 0, 0, p.radius + 12);
+        giantGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+        giantGrad.addColorStop(1, 'rgba(250, 204, 21, 0.32)');
+        ctx.fillStyle = giantGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (p.stunTimer > 0 && Math.floor(p.stunTimer * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      const tilt = Math.max(-0.35, Math.min(0.35, p.vy * 0.001));
+      ctx.rotate(tilt);
+      ctx.scale(p.scale, p.scale);
+
+      const flipperAngle = Math.sin(p.animPhase) * 0.42;
+
+      // 後腳蹼
+      ctx.save();
+      ctx.translate(-22, 10);
+      ctx.rotate(-flipperAngle * 0.7);
+      ctx.fillStyle = '#059669';
+      ctx.beginPath();
+      ctx.ellipse(-6, 4, 10, 5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 龜殼底部腹甲
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(-2, 8, 23, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 龜殼主體（圓拱型深綠龜殼）
+      const shellGrad = ctx.createRadialGradient(-4, -8, 4, 0, 0, 26);
+      shellGrad.addColorStop(0, '#34d399');
+      shellGrad.addColorStop(0.65, '#10b981');
+      shellGrad.addColorStop(1, '#047857');
+      ctx.fillStyle = shellGrad;
+      ctx.beginPath();
+      ctx.arc(-2, 4, 24, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+
+      // 龜殼六角紋路
+      ctx.strokeStyle = '#065f46';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-2, 4, 24, Math.PI, 0, false);
+      ctx.moveTo(-12, -14);
+      ctx.lineTo(-15, 4);
+      ctx.moveTo(8, -14);
+      ctx.lineTo(11, 4);
+      ctx.moveTo(-16, -6);
+      ctx.lineTo(12, -6);
+      ctx.stroke();
+
+      // 海龜頭部（朝右伸出）
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.ellipse(26, 2, 11, 8, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 可愛眼睛與腮紅
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(29, -1, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(30.2, -1, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+      ctx.beginPath();
+      ctx.arc(26, 4, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 前鰭（划水擺動）
+      ctx.save();
+      ctx.translate(8, 10);
+      ctx.rotate(flipperAngle);
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#047857';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(2, 11, 7, 15, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 還原縮放與旋轉以繪製清晰頭頂標籤
+      ctx.scale(1 / p.scale, 1 / p.scale);
+      ctx.rotate(-tilt);
+
+      // 若被魚網困住，在角色身上繪製纏繞網格
+      if (p.trappedTimer > 0) {
+        drawTrappedNetOverlay(p.radius);
+      }
+
+      const labelY = -p.radius - 18;
+      ctx.fillStyle = p.feverTimer > 0
+        ? 'rgba(217, 119, 6, 0.92)'
+        : (p.trappedTimer > 0
+            ? 'rgba(180, 83, 9, 0.92)'
+            : (p.slowTimer > 0 ? 'rgba(2, 132, 199, 0.92)' : 'rgba(5, 150, 105, 0.88)'));
+      ctx.beginPath();
+      ctx.roundRect(-34, labelY, 68, 17, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        p.feverTimer > 0
+          ? 'FEVER!'
+          : (p.trappedTimer > 0
+              ? '🕸️ 網住了!'
+              : (p.slowTimer > 0
+                  ? '🤿 減速中'
+                  : (p.targetScale >= 3.0 ? '3X 海龜' : (p.isGiant ? '2X 海龜' : 'P1 海龜')))),
+        0,
+        labelY + 12
+      );
+
+      ctx.restore();
+    }
+
+    // 繪製各類海洋垃圾（塑膠袋、寶特瓶、易開罐、破漁網）- 強化高對比警示設計
+    function drawTrash(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      const pulse = 1 + Math.sin(ent.phase * 3.5) * 0.08;
+
+      // 高對比深紅色半透明警告底圈 + 亮紅外框，與藍色海水形成強烈對比
+      ctx.save();
+      ctx.scale(pulse, pulse);
+      const warnGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 27);
+      warnGrad.addColorStop(0, 'rgba(127, 29, 29, 0.55)');
+      warnGrad.addColorStop(0.75, 'rgba(220, 38, 38, 0.42)');
+      warnGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = warnGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 27, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 旋轉繪製垃圾本體（皆加上深色粗外框提升輪廓清晰度）
+      ctx.save();
+      ctx.rotate(ent.rotation);
+
+      if (ent.subType === 'bag') {
+        // 高對比灰紫色半透明塑膠袋（避免白袋在亮水中不明顯）
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-12, -14);
+        ctx.lineTo(-6, -14);
+        ctx.lineTo(-6, -7);
+        ctx.lineTo(6, -7);
+        ctx.lineTo(6, -14);
+        ctx.lineTo(12, -14);
+        ctx.lineTo(15, 12);
+        ctx.quadraticCurveTo(0, 16, -15, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 袋身污漬與褶皺線條
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-7, -1);
+        ctx.lineTo(-4, 8);
+        ctx.moveTo(6, -2);
+        ctx.lineTo(3, 9);
+        ctx.stroke();
+      } else if (ent.subType === 'bottle') {
+        // 高對比寶特瓶（深色外框 + 亮紅瓶蓋與橘黃標籤）
+        ctx.fillStyle = '#e0f2fe';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-9, -12, 18, 26, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // 亮紅瓶蓋
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-5, -18, 10, 6);
+        ctx.strokeRect(-5, -18, 10, 6);
+
+        // 醒目橘紅標籤紙
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-8, -2, 16, 8);
+      } else if (ent.subType === 'can') {
+        // 高對比壓扁易開罐（深金屬灰 + 亮紅腰帶 + 黑框）
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-11, -13, 22, 26, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-10, -5, 20, 10);
+
+        // 罐頂反光邊
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-8, -11, 16, 3);
+      } else {
+        // 高對比深棕黑糾結廢棄漁網
+        ctx.fillStyle = 'rgba(28, 25, 23, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.moveTo(-14, -8);
+        ctx.lineTo(14, 8);
+        ctx.moveTo(-14, 8);
+        ctx.lineTo(14, -8);
+        ctx.moveTo(0, -16);
+        ctx.lineTo(0, 16);
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(16, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-11, -11);
+        ctx.lineTo(11, 11);
+        ctx.moveTo(-11, 11);
+        ctx.lineTo(11, -11);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 右上角高對比紅底白字「!」危險角標
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(17, -17, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', 17, -16.5);
+      ctx.textBaseline = 'alphabetic';
+
+      ctx.restore();
+    }
+
+    // 繪製大藍鯊（朝右游動，支援 2 倍巨大化與 Fever 狂熱光環）
+    function drawShark(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Fever 狂熱彩虹旋轉光環
+      if (p.feverTimer > 0) {
+        ctx.save();
+        ctx.rotate(-scrollDistance * 0.03);
+        const auraR = p.radius + 16 + Math.sin(p.animPhase * 1.5) * 4;
+        const auraGrad = ctx.createRadialGradient(0, 0, p.radius * 0.5, 0, 0, auraR);
+        auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.1)');
+        auraGrad.addColorStop(0.7, 'rgba(56, 189, 248, 0.45)');
+        auraGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (p.isGiant) {
+        const giantGrad = ctx.createRadialGradient(0, 0, p.radius * 0.6, 0, 0, p.radius + 12);
+        giantGrad.addColorStop(0, 'rgba(59, 130, 246, 0)');
+        giantGrad.addColorStop(1, 'rgba(250, 204, 21, 0.32)');
+        ctx.fillStyle = giantGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (p.stunTimer > 0 && Math.floor(p.stunTimer * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      const tilt = Math.max(-0.35, Math.min(0.35, p.vy * 0.001));
+      ctx.rotate(tilt);
+
+      // 套用巨大化縮放倍率（1x ~ 2x）
+      ctx.scale(p.scale, p.scale);
+
+      const tailWag = Math.sin(p.animPhase) * 0.35;
+
+      // 尾鰭擺動
+      ctx.save();
+      ctx.translate(-30, 0);
+      ctx.rotate(tailWag);
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-18, -16);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(-18, 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 背鰭
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.moveTo(-6, -13);
+      ctx.lineTo(-14, -30);
+      ctx.lineTo(8, -12);
+      ctx.closePath();
+      ctx.fill();
+
+      // 流線型鯊魚身體
+      const bodyGrad = ctx.createLinearGradient(0, -18, 0, 18);
+      bodyGrad.addColorStop(0, '#3b82f6');
+      bodyGrad.addColorStop(0.58, '#60a5fa');
+      bodyGrad.addColorStop(0.6, '#f8fafc');
+      bodyGrad.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(38, 2);
+      ctx.quadraticCurveTo(14, -20, -32, -5);
+      ctx.lineTo(-32, 6);
+      ctx.quadraticCurveTo(10, 20, 38, 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // 鰓裂線條
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 1.6;
+      for (let g = 0; g < 3; g++) {
+        ctx.beginPath();
+        ctx.moveTo(6 - g * 5, -3);
+        ctx.lineTo(5 - g * 5, 6);
+        ctx.stroke();
+      }
+
+      // 胸鰭
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(4, 8);
+      ctx.lineTo(-8, 23);
+      ctx.lineTo(12, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // 帥氣眼睛
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(21, -3, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(22.2, -3, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 鋸齒小牙齒微笑
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(20, 6);
+      ctx.lineTo(23, 10);
+      ctx.lineTo(26, 6);
+      ctx.lineTo(29, 10);
+      ctx.lineTo(32, 5);
+      ctx.fill();
+
+      // 還原縮放與旋轉以繪製清晰頭頂標籤
+      ctx.scale(1 / p.scale, 1 / p.scale);
+      ctx.rotate(-tilt);
+
+      // 若被魚網困住，在角色身上繪製纏繞網格
+      if (p.trappedTimer > 0) {
+        drawTrappedNetOverlay(p.radius);
+      }
+
+      const labelY = -p.radius - 18;
+      ctx.fillStyle = p.feverTimer > 0
+        ? 'rgba(217, 119, 6, 0.92)'
+        : (p.trappedTimer > 0
+            ? 'rgba(180, 83, 9, 0.92)'
+            : (p.slowTimer > 0 ? 'rgba(2, 132, 199, 0.92)' : 'rgba(37, 99, 235, 0.85)'));
+      ctx.beginPath();
+      ctx.roundRect(-34, labelY, 68, 17, 8);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        p.feverTimer > 0
+          ? 'FEVER!'
+          : (p.trappedTimer > 0
+              ? '🕸️ 網住了!'
+              : (p.slowTimer > 0
+                  ? '🤿 減速中'
+                  : (p.targetScale >= 3.0 ? '3X 鯊魚' : (p.isGiant ? '2X 鯊魚' : 'P2 鯊魚')))),
+        0,
+        labelY + 12
+      );
+
+      ctx.restore();
+    }
+
+    // 繪製潛水員（朝左潛泳，碰到會讓角色減速）
+    function drawDiver(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      const kick = Math.sin(ent.phase * 2.2) * 0.35;
+
+      // 氣泡尾跡
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.7)';
+      ctx.beginPath();
+      ctx.arc(-8, -14, 3, 0, Math.PI * 2);
+      ctx.arc(-2, -21, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 蛙鞋（雙腳擺動）
+      ctx.save();
+      ctx.translate(22, 2);
+      ctx.rotate(kick);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(16, -8);
+      ctx.lineTo(16, 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(22, 5);
+      ctx.rotate(-kick);
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(16, 2);
+      ctx.lineTo(15, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 黃色氧氣瓶
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-6, -13, 22, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 黑色潛水服身體
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(-12, -5, 36, 12, 6);
+      ctx.fill();
+
+      // 亮橘色安全條紋
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(0, -5, 6, 12);
+
+      // 潛水員頭部與潛水鏡
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-16, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-24, -4, 9, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 繪製海面巡邏海鳥（會俯衝吃掉水面 1/3 的魚和水母）
+    function drawSeabird(bird) {
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      if (bird.state === 'DIVING') {
+        ctx.rotate(-0.48);
+      } else if (bird.state === 'ASCENDING') {
+        ctx.rotate(0.32);
+      }
+
+      const flap = Math.sin(bird.wingPhase) * 12;
+
+      // 後側翅膀
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(2, -2);
+      ctx.quadraticCurveTo(10, -14 - flap * 0.6, 20, -6 - flap);
+      ctx.stroke();
+
+      // 白色海鷗身體
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 灰色背部與尾羽
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(14, -2);
+      ctx.lineTo(25, -5);
+      ctx.lineTo(23, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // 黃色尖喙（朝左）
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(-17, -2);
+      ctx.lineTo(-27, 1);
+      ctx.lineTo(-17, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 眼睛
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-11, -2, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 前側拍動翅膀
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-2, -1);
+      ctx.quadraticCurveTo(6, -15 + flap, 16, -4 + flap * 1.2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 繪製困住角色的纏繞魚網覆蓋層
+    function drawTrappedNetOverlay(radius) {
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.lineWidth = 1.8;
+      const step = Math.max(10, radius * 0.45);
+      for (let offset = -radius; offset <= radius; offset += step) {
+        ctx.beginPath();
+        ctx.moveTo(-radius, offset);
+        ctx.lineTo(radius, offset);
+        ctx.moveTo(offset, -radius);
+        ctx.lineTo(offset, radius);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 繪製海面巡航漁船（朝左航行並撒網）
+    function drawFishingBoat(boat) {
+      ctx.save();
+      ctx.translate(boat.x, boat.y);
+      ctx.rotate(Math.sin(boat.bobPhase) * 0.04);
+
+      // 船尾白色浪花
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.arc(62, 12, 6, 0, Math.PI * 2);
+      ctx.arc(72, 10, 4.5, 0, Math.PI * 2);
+      ctx.arc(80, 13, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 駕駛艙與煙囪
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-12, -26, 34, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // 駕駛艙藍色玻璃窗
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-7, -21, 14, 9);
+
+      // 紅色煙囪
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(10, -34, 8, 9);
+
+      // 起重吊桿（向船尾延伸準備撒網）
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(22, -16);
+      ctx.lineTo(48, -32);
+      ctx.stroke();
+
+      // 船身主體（朝左尖頭）
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-64, -4);
+      ctx.lineTo(54, -4);
+      ctx.lineTo(46, 16);
+      ctx.lineTo(-42, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // 船身白色邊條
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-52, 0, 102, 4);
+
+      ctx.restore();
+    }
+
+    // 繪製漁船撒下的捕魚網
+    function drawFishingNet(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+      ctx.rotate(ent.rotation);
+
+      const spread = 1 + Math.sin(ent.phase) * 0.08;
+      ctx.scale(spread, 1 / spread);
+
+      // 半透明網袋底色
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(-14, -22);
+      ctx.lineTo(14, -22);
+      ctx.quadraticCurveTo(32, 4, 22, 24);
+      ctx.quadraticCurveTo(0, 30, -22, 24);
+      ctx.quadraticCurveTo(-32, 4, -14, -22);
+      ctx.closePath();
+      ctx.fill();
+
+      // 網格交織線條
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.lineWidth = 1.5;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 6, -22);
+        ctx.lineTo(i * 9, 25);
+        ctx.stroke();
+      }
+      for (let y = -12; y <= 18; y += 10) {
+        ctx.beginPath();
+        ctx.moveTo(-22, y);
+        ctx.lineTo(22, y);
+        ctx.stroke();
+      }
+
+      // 浮標
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-14, -22, 4, 0, Math.PI * 2);
+      ctx.arc(0, -22, 4, 0, Math.PI * 2);
+      ctx.arc(14, -22, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 繪製發光黃金海星 FEVER 狂熱道具
+    function drawFeverItem(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      const pulse = 1 + Math.sin(ent.phase * 2.5) * 0.14;
+      ctx.scale(pulse, pulse);
+
+      // 外層彩虹光暈
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      glow.addColorStop(0.45, 'rgba(250, 204, 21, 0.65)');
+      glow.addColorStop(0.8, 'rgba(244, 114, 182, 0.3)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 旋轉五角黃金海星
+      ctx.save();
+      ctx.rotate(ent.rotation);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 21 : 9.5;
+        const angle = (Math.PI * i) / 5 - Math.PI / 2;
+        const sx = Math.cos(angle) * r;
+        const sy = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 中央 FEVER 標示膠囊
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(-24, -8, 48, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FEVER', 0, 3.5);
+
+      ctx.restore();
+    }
+
+    // 繪製水母（海龜的食物，支援巨大水母 +5 分華麗外觀）
+    function drawJellyfish(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      const baseScale = ent.isBig ? 1.85 : 1.0;
+      const pulse = Math.sin(ent.phase * 1.6) * 0.14;
+      ctx.scale(baseScale * (1 + pulse), baseScale * (1 - pulse));
+
+      // 巨大水母專屬金色光環
+      if (ent.isBig) {
+        const bigGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, 26);
+        bigGlow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        bigGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = bigGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 觸手
+      ctx.strokeStyle = ent.isBig ? 'rgba(250, 204, 21, 0.95)' : 'rgba(244, 114, 182, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      for (let t = -2; t <= 2; t++) {
+        ctx.beginPath();
+        ctx.moveTo(t * 5, 4);
+        const wave = Math.sin(ent.phase * 2 + t) * 5;
+        ctx.quadraticCurveTo(t * 5 + wave, 14, t * 5 - wave * 0.6, 23);
+        ctx.stroke();
+      }
+
+      // 半透明傘蓋
+      const domeGrad = ctx.createRadialGradient(-4, -8, 2, 0, -4, 20);
+      if (ent.isBig) {
+        domeGrad.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+        domeGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.92)');
+        domeGrad.addColorStop(1, 'rgba(236, 72, 153, 0.9)');
+      } else {
+        domeGrad.addColorStop(0, 'rgba(253, 230, 138, 0.92)');
+        domeGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.88)');
+        domeGrad.addColorStop(1, 'rgba(192, 132, 252, 0.85)');
+      }
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.arc(0, 4, 18, Math.PI, 0, false);
+      ctx.quadraticCurveTo(9, 8, 0, 4);
+      ctx.quadraticCurveTo(-9, 8, -18, 4);
+      ctx.fill();
+
+      if (ent.isBig) {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      // 亮點光澤
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-6, -5, 4, 2.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 巨大水母 +5 分徽章
+      if (ent.isBig) {
+        ctx.scale(1 / (baseScale * (1 + pulse)), 1 / (baseScale * (1 - pulse)));
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.9)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-16, -34, 32, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5', 0, -22);
+      }
+
+      ctx.restore();
+    }
+
+    // 繪製小魚 / 巨大魚（鯊魚的食物，朝左游來，支援巨大魚 +5 分）
+    function drawFish(ent) {
+      ctx.save();
+      ctx.translate(ent.x, ent.y);
+
+      const baseScale = ent.isBig ? 1.85 : 1.0;
+      ctx.scale(baseScale, baseScale);
+
+      // 巨大魚專屬金色光環
+      if (ent.isBig) {
+        const bigGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, 25);
+        bigGlow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        bigGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = bigGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const wag = Math.sin(ent.phase * 2.5) * 0.35;
+
+      // 魚尾
+      ctx.save();
+      ctx.translate(15, 0);
+      ctx.rotate(wag);
+      ctx.fillStyle = ent.fishColor;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(11, -8);
+      ctx.lineTo(11, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 魚身
+      ctx.fillStyle = ent.fishColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ent.isBig) {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      // 魚肚亮色
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 11, 4, 0, 0, Math.PI);
+      ctx.fill();
+
+      // 魚眼（朝左）
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-9, -2, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-10, -2, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 巨大魚 +5 分徽章
+      if (ent.isBig) {
+        ctx.scale(1 / baseScale, 1 / baseScale);
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.9)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-16, -32, 32, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('+5', 0, -20);
+      }
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.save();
+
+      // 撞到垃圾時的輕微畫面震動
+      if (screenShake > 0) {
+        const dx = (Math.random() - 0.5) * screenShake;
+        const dy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(dx, dy);
+      }
+
+      drawBackground();
+
+      // 若任一玩家處於 Fever 狀態，繪製磁吸光線連接全畫面食物，強化視覺爽感
+      const activeFeverPlayer = turtle.feverTimer > 0 ? turtle : (shark.feverTimer > 0 ? shark : null);
+      if (activeFeverPlayer) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.38)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        for (const ent of entities) {
+          if (ent.kind === 'jellyfish' || ent.kind === 'fish') {
+            ctx.beginPath();
+            ctx.moveTo(activeFeverPlayer.x, activeFeverPlayer.y);
+            ctx.lineTo(ent.x, ent.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 繪製海面巡航漁船與巡邏海鳥
+      for (const boat of boats) {
+        drawFishingBoat(boat);
+      }
+      for (const bird of seabirds) {
+        drawSeabird(bird);
+      }
+
+      // 繪製水母、小魚、垃圾、捕魚網、潛水員與 Fever 道具
+      for (const ent of entities) {
+        if (ent.kind === 'jellyfish') drawJellyfish(ent);
+        else if (ent.kind === 'fish') drawFish(ent);
+        else if (ent.kind === 'fever') drawFeverItem(ent);
+        else if (ent.kind === 'fishing_net') drawFishingNet(ent);
+        else if (ent.kind === 'diver') drawDiver(ent);
+        else drawTrash(ent);
+      }
+
+      // 繪製海龜與鯊魚
+      drawTurtle(turtle);
+      drawShark(shark);
+
+      // 繪製氣泡/碰撞粒子
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 繪製 +1 / -1 漂浮提示文字
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = ft.alpha;
+        ctx.font = '900 20px "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================================
+     * 主遊戲迴圈
+     * ============================================================================
+     */
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      updateGame(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
