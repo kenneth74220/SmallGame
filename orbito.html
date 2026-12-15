@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>藍綠轉轉棋 (可愛童趣版)</title>
+  <style>
+    /* ==========================================================================
+       1. 基礎重置與可愛童趣晴空草地背景 (100% 原生無外部依賴，手機秒開不黑畫面)
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: #e0f7fa;
+      color: #334155;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background-color: #e0f7fa;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 26%),
+        radial-gradient(circle at 85% 18%, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 24%),
+        linear-gradient(180deg, #e0f7fa 0%, #fef9c3 55%, #dcfce7 100%);
+      color: #334155;
+      margin: 0;
+      padding: 12px 14px 30px;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      outline: none;
+      user-select: none;
+    }
+
+    /* ==========================================================================
+       2. 版面架構與頂部可愛導覽列
+       ========================================================================== */
+    .app-container {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .app-header {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 10px 14px;
+      border-radius: 24px;
+      border: 2.5px solid #bae6fd;
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.12);
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #38bdf8 0%, #4ade80 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #0284c7, 0 6px 12px rgba(2, 132, 199, 0.25);
+      border: 2px solid #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef08a;
+      color: #b45309;
+      border: 1.5px solid #f59e0b;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-icon, .btn-secondary, .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      min-height: 40px;
+    }
+
+    .btn-icon {
+      width: 40px;
+      padding: 0;
+      background: #ffffff;
+      color: #0284c7;
+      border: 2px solid #bae6fd;
+      box-shadow: 0 3px 0 #bae6fd;
+    }
+
+    .btn-secondary {
+      padding: 0 14px;
+      background: #ffffff;
+      color: #475569;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+
+    .btn-primary {
+      padding: 0 16px;
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 0 #d97706, 0 5px 12px rgba(245, 158, 11, 0.3);
+      text-shadow: 0 1px 2px rgba(180, 83, 9, 0.5);
+    }
+
+    .btn-icon:active, .btn-secondary:active, .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    /* 主內容雙欄響應式配置 (手機單欄垂直，平板/桌面雙欄) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 840px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 22px;
+      }
+      .brand-title {
+        font-size: 1.45rem;
+      }
+    }
+
+    /* ==========================================================================
+       3. 左側餅乾奶油棋盤區與狀態列 (嚴格防塌陷尺寸設計)
+       ========================================================================== */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .status-banner {
+      width: min(92vw, 420px);
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2.5px solid #fde68a;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .status-text {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1.5px solid #fbbf24;
+      flex-shrink: 0;
+    }
+
+    /* 棋盤外框：馬卡龍餅乾木框，明確 width/height 與 aspect-ratio 防塌陷 */
+    .board-frame {
+      width: min(92vw, 420px);
+      height: min(92vw, 420px);
+      aspect-ratio: 1 / 1;
+      padding: 13px;
+      border-radius: 32px;
+      background: linear-gradient(145deg, #fde68a, #fbbf24);
+      box-shadow:
+        0 10px 0 #d97706,
+        0 18px 30px rgba(180, 83, 9, 0.25),
+        inset 0 3px 6px rgba(255, 255, 255, 0.85);
+      border: 3px solid #ffffff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 棋盤內凹槽面：溫暖奶油底色 (#fffbeb) */
+    .board-surface {
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      padding: 10px;
+      background: #fffbeb;
+      box-shadow: inset 0 4px 12px rgba(217, 119, 6, 0.18);
+      border: 2px solid #fcd34d;
+      position: relative;
+    }
+
+    .track-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 16 個棋格底層 (4x4 Grid) */
+    .grid-cells {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 10;
+    }
+
+    .cell-pit {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    /* 外圈 12 格：柔暖奶油白 (#ffffff) + 鮮明蜜桃橘邊框 (#f59e0b) */
+    .cell-pit-outer {
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fffbeb 70%, #fef3c7 100%);
+      border: 2.5px solid #f59e0b;
+      box-shadow:
+        inset 0 3px 5px rgba(245, 158, 11, 0.18),
+        0 3px 6px rgba(217, 119, 6, 0.16);
+    }
+
+    /* 內圈 4 格：粉彩檸檬黃 (#fef3c7) + 活潑珊瑚橘邊框 (#ea580c) */
+    .cell-pit-inner {
+      background: radial-gradient(circle at 35% 30%, #fffbeb 0%, #fef3c7 65%, #fde68a 100%);
+      border: 2.5px solid #ea580c;
+      box-shadow:
+        inset 0 3px 6px rgba(234, 88, 12, 0.2),
+        0 3px 6px rgba(234, 88, 12, 0.18);
+    }
+
+    @media (hover: hover) {
+      .cell-pit.hoverable:hover {
+        transform: scale(1.04);
+        box-shadow:
+          0 0 0 3.5px rgba(245, 158, 11, 0.55),
+          0 6px 12px rgba(217, 119, 6, 0.25);
+      }
+    }
+
+    .cell-pit.push-target {
+      box-shadow:
+        inset 0 0 10px rgba(236, 72, 153, 0.35),
+        0 0 0 3px #ec4899,
+        0 0 14px rgba(236, 72, 153, 0.6);
+      border: 2.5px dashed #db2777 !important;
+      animation: pulseTarget 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { transform: scale(0.95); }
+      50% { transform: scale(1.04); }
+    }
+
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      padding: 10px;
+      pointer-events: none;
+    }
+
+    .preview-layer { z-index: 15; }
+    .pieces-layer { z-index: 20; }
+
+    /* ==========================================================================
+       4. 可愛糖果果凍質感：晴空藍棋 & 薄荷綠棋 (含可愛微笑表情與高光)
+       ========================================================================== */
+    .piece-entity {
+      position: absolute;
+      border-radius: 999px;
+      transition: left 0.42s cubic-bezier(0.25, 1, 0.5, 1), top 0.42s cubic-bezier(0.25, 1, 0.5, 1), transform 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      touch-action: manipulation;
+    }
+
+    /* 晴空藍棋 (#0284c7 / #38bdf8 + 深海藍描邊 #0369a1) */
+    .piece-blue {
+      background: radial-gradient(circle at 30% 25%, #bae6fd 0%, #38bdf8 30%, #0284c7 75%, #0369a1 100%);
+      box-shadow:
+        0 4px 0 #0369a1,
+        0 6px 10px rgba(3, 105, 161, 0.35),
+        inset 0 3px 4px rgba(255, 255, 255, 0.85);
+      border: 2.5px solid #0369a1;
+    }
+
+    /* 薄荷綠棋 (#16a34a / #4ade80 + 森林綠描邊 #15803d) */
+    .piece-green {
+      background: radial-gradient(circle at 30% 25%, #bbf7d0 0%, #4ade80 30%, #16a34a 75%, #15803d 100%);
+      box-shadow:
+        0 4px 0 #15803d,
+        0 6px 10px rgba(21, 128, 61, 0.35),
+        inset 0 3px 4px rgba(255, 255, 255, 0.85);
+      border: 2.5px solid #15803d;
+    }
+
+    /* 棋子上的可愛微笑表情 SVG */
+    .piece-face {
+      width: 58%;
+      height: 58%;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+    }
+
+    /* 最新落子標記：亮黃光環 + 頂部可愛小星星徽章 */
+    .piece-last-move {
+      box-shadow:
+        0 0 0 3.5px #facc15,
+        0 0 14px rgba(250, 204, 21, 0.9),
+        0 5px 10px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    .piece-last-move::after {
+      content: '★';
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #9a3412;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(180, 83, 9, 0.4);
+    }
+
+    /* 可推擠對手棋子 */
+    .piece-pushable {
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 0 0 3.5px #ec4899, 0 6px 12px rgba(236, 72, 153, 0.35);
+    }
+
+    .piece-selected-push {
+      pointer-events: auto;
+      cursor: pointer;
+      transform: scale(1.13) !important;
+      box-shadow: 0 0 0 4px #db2777, 0 10px 18px rgba(219, 39, 119, 0.45);
+      z-index: 30;
+    }
+
+    /* 四子連線勝利高亮 */
+    .piece-winner {
+      box-shadow:
+        0 0 0 4px #facc15,
+        0 0 22px #f59e0b,
+        0 8px 16px rgba(217, 119, 6, 0.5) !important;
+      animation: winnerBounce 0.75s infinite alternate ease-in-out;
+      z-index: 35;
+    }
+
+    @keyframes winnerBounce {
+      0% { transform: scale(1) translateY(0); }
+      100% { transform: scale(1.13) translateY(-3px); }
+    }
+
+    /* 懸停/選取預覽與旋轉落點提示 */
+    .preview-ghost {
+      opacity: 0.65;
+      transform: scale(0.88);
+    }
+
+    .predict-ring {
+      border: 3px dashed #ea580c;
+      background: rgba(251, 146, 60, 0.22);
+      box-shadow: inset 0 0 8px rgba(234, 88, 12, 0.3), 0 0 10px rgba(249, 115, 22, 0.45);
+      animation: spinSlow 6s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .track-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.8s linear infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    /* 棋盤下方可愛圖例列 */
+    .legend-bar {
+      width: min(92vw, 420px);
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #fde68a;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-outer {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #f59e0b;
+    }
+
+    .dot-inner {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 2.5px solid #ea580c;
+    }
+
+    .dot-last {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #9a3412;
+      font-size: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-orbit-extra {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.78rem;
+      box-shadow: 0 3px 0 #d97706;
+    }
+
+    /* ==========================================================================
+       5. 右側糖果控制面板、藍綠計分卡與開關元件
+       ========================================================================== */
+    .control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .player-card {
+      padding: 12px 14px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2.5px solid #e2e8f0;
+      box-shadow: 0 4px 10px rgba(148, 163, 184, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .player-card.active-blue {
+      background: #f0f9ff;
+      border-color: #38bdf8;
+      box-shadow: 0 5px 0 #bae6fd, 0 8px 16px rgba(2, 132, 199, 0.18);
+    }
+
+    .player-card.active-green {
+      background: #f0fdf4;
+      border-color: #4ade80;
+      box-shadow: 0 5px 0 #bbf7d0, 0 8px 16px rgba(22, 163, 74, 0.18);
+    }
+
+    .player-card.inactive {
+      opacity: 0.75;
+    }
+
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .player-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #1e293b;
+    }
+
+    .player-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .player-badge-blue {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #bae6fd;
+      color: #0369a1;
+    }
+
+    .player-badge-green {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #bbf7d0;
+      color: #15803d;
+    }
+
+    .player-stats {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .panel-box {
+      padding: 16px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #bae6fd;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #0369a1;
+      letter-spacing: 0.05em;
+      padding-bottom: 8px;
+      border-bottom: 2px dashed #e0f2fe;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+    }
+
+    .mode-btn {
+      padding: 8px 4px;
+      border-radius: 12px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: transparent;
+      color: #64748b;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #0284c7;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.18);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .toggle-row.bordered {
+      padding-top: 12px;
+      border-top: 2px dashed #f1f5f9;
+    }
+
+    .toggle-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-pink {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fce7f3;
+      color: #be185d;
+      border: 1px solid #f9a8d4;
+    }
+
+    .toggle-desc {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* 可愛膠囊 Toggle Switch */
+    .switch-wrap {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch-wrap input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: background-color 0.2s ease;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .switch-wrap input:checked + .switch-slider.amber {
+      background-color: #f59e0b;
+    }
+
+    .switch-wrap input:checked + .switch-slider.pink {
+      background-color: #ec4899;
+    }
+
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    .push-helper {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: #fdf2f8;
+      border: 1.5px solid #fbcfe8;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #be185d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-cancel-push {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #ec4899;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+
+    /* 勝負結果可愛卡片 */
+    .gameover-card {
+      padding: 16px;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #fef9c3, #ffffff);
+      border: 3px solid #facc15;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+      text-align: center;
+    }
+
+    .gameover-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #b45309;
+      margin-bottom: 4px;
+    }
+
+    .gameover-desc {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 12px;
+    }
+
+    .btn-play-again {
+      width: 100%;
+      padding: 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.92rem;
+      box-shadow: 0 4px 0 #0369a1;
+    }
+
+    /* ==========================================================================
+       6. 規則說明彈窗 (Modal)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border: 3px solid #bae6fd;
+      border-radius: 28px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(2, 132, 199, 0.25);
+      color: #334155;
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed #e0f2fe;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: #0284c7;
+    }
+
+    .modal-close {
+      background: #f1f5f9;
+      color: #64748b;
+      padding: 6px;
+      border-radius: 999px;
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #475569;
+      line-height: 1.55;
+    }
+
+    .rules-list p {
+      margin: 0;
+    }
+
+    .hl-blue { color: #0284c7; font-weight: 800; }
+    .hl-green { color: #16a34a; font-weight: 800; }
+    .hl-orange { color: #d97706; font-weight: 800; }
+    .hl-pink { color: #db2777; font-weight: 800; }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- 頂部標題與控制按鈕 -->
+    <header class="app-header">
+      <div class="brand-box">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            藍綠轉轉棋
+            <span class="brand-badge">可愛版</span>
+          </h1>
+          <p class="brand-subtitle">雙軌逆時針旋轉 · 四子連線致勝</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- 音效開關 -->
+        <button id="btn-sound" class="btn-icon" title="音效開關" aria-label="音效開關">
+          <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- 規則說明按鈕 -->
+        <button id="btn-rules" class="btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>規則</span>
+        </button>
+
+        <!-- 重新開始按鈕 -->
+        <button id="btn-restart" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>新局</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主遊戲區 -->
+    <main class="main-grid">
+      <!-- 左側：棋盤與狀態列 -->
+      <section class="board-column">
+        <div class="status-banner">
+          <div class="status-left">
+            <span id="turn-indicator-dot" class="status-dot piece-blue"></span>
+            <span id="status-text" class="status-text">藍棋回合：請選擇空格落子</span>
+          </div>
+          <span id="step-counter" class="step-badge">第 1 手</span>
+        </div>
+
+        <div class="board-frame">
+          <div id="board-surface" class="board-surface">
+            <!-- SVG 雙軌道與逆時針箭頭指示層 -->
+            <svg class="track-svg" viewBox="0 0 400 400">
+              <defs>
+                <marker id="arrow-outer" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b" />
+                </marker>
+                <marker id="arrow-inner" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#ea580c" />
+                </marker>
+              </defs>
+
+              <!-- 外圈軌道線 (12 格) -->
+              <rect x="56" y="56" width="288" height="288" rx="30" fill="none" stroke="rgba(245, 158, 11, 0.35)" stroke-width="4" />
+              <line x1="255" y1="56" x2="145" y2="56" stroke="#f59e0b" stroke-width="2.6" class="track-dash" marker-end="url(#arrow-outer)" opacity="0.9" />
+              <line x1="56" y1="145" x2="56" y2="255" stroke="#f59e0b" stroke-width="2.6" class="track-dash" marker-end="url(#arrow-outer)" opacity="0.9" />
+              <line x1="145" y1="344" x2="255" y2="344" stroke="#f59e0b" stroke-width="2.6" class="track-dash" marker-end="url(#arrow-outer)" opacity="0.9" />
+              <line x1="344" y1="255" x2="344" y2="145" stroke="#f59e0b" stroke-width="2.6" class="track-dash" marker-end="url(#arrow-outer)" opacity="0.9" />
+
+              <!-- 內圈軌道線 (4 格) -->
+              <rect x="152" y="152" width="96" height="96" rx="20" fill="none" stroke="rgba(234, 88, 12, 0.42)" stroke-width="3.5" />
+              <line x1="222" y1="152" x2="178" y2="152" stroke="#ea580c" stroke-width="2.4" class="track-dash" marker-end="url(#arrow-inner)" opacity="0.95" />
+              <line x1="152" y1="178" x2="152" y2="222" stroke="#ea580c" stroke-width="2.4" class="track-dash" marker-end="url(#arrow-inner)" opacity="0.95" />
+              <line x1="178" y1="248" x2="222" y2="248" stroke="#ea580c" stroke-width="2.4" class="track-dash" marker-end="url(#arrow-inner)" opacity="0.95" />
+              <line x1="248" y1="222" x2="248" y2="178" stroke="#ea580c" stroke-width="2.4" class="track-dash" marker-end="url(#arrow-inner)" opacity="0.95" />
+            </svg>
+
+            <!-- 16 個棋格底層 -->
+            <div id="grid-cells" class="grid-cells"></div>
+
+            <!-- 預覽層 -->
+            <div id="preview-layer" class="overlay-layer preview-layer"></div>
+
+            <!-- 實體棋子層 -->
+            <div id="pieces-layer" class="overlay-layer pieces-layer"></div>
+          </div>
+        </div>
+
+        <!-- 棋盤下方圖例與額外純旋轉按鈕 -->
+        <div class="legend-bar">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot-outer"></span> 外圈逆時針 (12格)</span>
+            <span class="legend-item"><span class="dot-inner"></span> 內圈逆時針 (4格)</span>
+            <span class="legend-item"><span class="dot-last">★</span> 最新落子</span>
+          </div>
+          <button id="btn-manual-orbit" class="btn-orbit-extra hidden">
+            啟動軌道旋轉 (<span id="extra-orbits-left">4</span>)
+          </button>
+        </div>
+      </section>
+
+      <!-- 右側：雙方計分板與設定面板 -->
+      <aside class="control-column">
+        <div class="players-grid">
+          <div id="card-blue" class="player-card active-blue">
+            <div class="player-header">
+              <div class="player-name">
+                <span class="player-dot piece-blue"></span>
+                <span id="label-blue">晴空藍 (先手)</span>
+              </div>
+              <span id="badge-blue" class="player-badge-blue">行動中</span>
+            </div>
+            <div class="player-stats">
+              <span class="stat-label">場上棋子</span>
+              <span id="count-blue" class="stat-value">0</span>
+            </div>
+          </div>
+
+          <div id="card-green" class="player-card inactive">
+            <div class="player-header">
+              <div class="player-name">
+                <span class="player-dot piece-green"></span>
+                <span id="label-green">薄荷綠 (AI)</span>
+              </div>
+              <span id="badge-green" class="player-badge-green hidden">思考中</span>
+            </div>
+            <div class="player-stats">
+              <span class="stat-label">場上棋子</span>
+              <span id="count-green" class="stat-value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 勝負結果卡片 -->
+        <div id="gameover-card" class="gameover-card hidden">
+          <div id="gameover-title" class="gameover-title">晴空藍獲勝！</div>
+          <div id="gameover-desc" class="gameover-desc">成功在軌道旋轉後達成四子連線</div>
+          <button id="btn-play-again" class="btn-play-again">再玩一局</button>
+        </div>
+
+        <!-- 對局設定面板 -->
+        <div class="panel-box">
+          <h2 class="panel-title">對局設定</h2>
+
+          <div>
+            <span class="field-label">對戰模式</span>
+            <div class="mode-group">
+              <button data-mode="pve-easy" class="mode-btn active">單人 · 簡單</button>
+              <button data-mode="pve-medium" class="mode-btn">單人 · 中等</button>
+              <button data-mode="pvp" class="mode-btn">雙人同機</button>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">預測旋轉落點提示</div>
+              <div class="toggle-desc">觸碰或懸停空格時標記旋轉後位置</div>
+            </div>
+            <span class="switch-wrap">
+              <input type="checkbox" id="toggle-predict" checked />
+              <span class="switch-slider amber"></span>
+            </span>
+          </label>
+
+          <label class="toggle-row bordered">
+            <div>
+              <div class="toggle-title">
+                進階推擠規則
+                <span class="tag-pink">Orbito 原版</span>
+              </div>
+              <div class="toggle-desc">落子前可先將一顆對手棋子推至相鄰空格</div>
+            </div>
+            <span class="switch-wrap">
+              <input type="checkbox" id="toggle-push" />
+              <span class="switch-slider pink"></span>
+            </span>
+          </label>
+
+          <div id="push-helper-box" class="push-helper hidden">
+            <span id="push-helper-text">💡 可點選帶粉框的對手棋子推擠，或直接落子。</span>
+            <button id="btn-cancel-push" class="btn-cancel-push hidden">取消選取</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 規則說明彈窗 -->
+  <div id="rules-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">藍綠轉轉棋 · 遊戲規則</h3>
+        <button id="btn-close-rules" class="modal-close" aria-label="關閉規則">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="rules-list">
+        <p><span class="hl-orange">1. 雙層旋轉軌道：</span>4×4 棋盤分為<strong>外圈（12 格）</strong>與<strong>內圈（4 格）</strong>，兩者皆沿<strong>逆時針方向</strong>運行。</p>
+        <p><span class="hl-blue">2. 回合流程：</span><span class="hl-blue">晴空藍</span>先手、<span class="hl-green">薄荷綠</span>後手。玩家每放下一顆棋子後，系統會自動將外圈與內圈的所有棋子<strong>同時沿軌道逆時針推進一格</strong>。</p>
+        <p><span class="hl-orange">3. 勝利條件：</span>軌道旋轉完成後，任一方在<strong>橫向、直向或對角線</strong>連成四子即獲勝（若雙方同時連線則判平手）。</p>
+        <p><span class="hl-orange">4. 滿盤加賽：</span>若 16 格全滿仍無人連線，雙方可輪流按下「啟動軌道旋轉」（最多 4 次）決出勝負。</p>
+        <p><span class="hl-pink">5. 進階推擠規則（選用）：</span>開啟後，玩家在落子前可先將場上一顆對手的棋子，往上下左右推動一格至相鄰空格，隨後再落子並觸發旋轉。</p>
+      </div>
+      <button id="btn-confirm-rules" class="btn-play-again" style="margin-top: 16px;">了解，開始對弈！</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ========================================================================
+      // 1. 雙軌逆時針映射與連線常數定義
+      // ========================================================================
+      const OUTER_RING = [0, 4, 8, 12, 13, 14, 15, 11, 7, 3, 2, 1];
+      const INNER_RING = [5, 9, 10, 6];
+
+      const NEXT_POS = new Array(16).fill(0);
+      for (let i = 0; i < OUTER_RING.length; i++) {
+        NEXT_POS[OUTER_RING[i]] = OUTER_RING[(i + 1) % OUTER_RING.length];
+      }
+      for (let i = 0; i < INNER_RING.length; i++) {
+        NEXT_POS[INNER_RING[i]] = INNER_RING[(i + 1) % INNER_RING.length];
+      }
+
+      const WIN_LINES = [
+        [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
+        [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15],
+        [0, 5, 10, 15], [3, 6, 9, 12]
+      ];
+
+      // 可愛微笑小表情 SVG 模板
+      const CUTE_FACE_SVG =
+        '<svg class="piece-face" viewBox="0 0 36 36" fill="none">' +
+        '<circle cx="11.5" cy="15.5" r="2.3" fill="#ffffff"/>' +
+        '<circle cx="24.5" cy="15.5" r="2.3" fill="#ffffff"/>' +
+        '<path d="M13.5 21.5C15 24 21 24 22.5 21.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<ellipse cx="8.5" cy="19.5" rx="2.2" ry="1.3" fill="rgba(255,255,255,0.55)"/>' +
+        '<ellipse cx="27.5" cy="19.5" rx="2.2" ry="1.3" fill="rgba(255,255,255,0.55)"/>' +
+        '</svg>';
+
+      // ========================================================================
+      // 2. 遊戲核心狀態 ('blue' 為先手晴空藍，'green' 為後手薄荷綠)
+      // ========================================================================
+      const state = {
+        board: new Array(16).fill(null),
+        nextPieceId: 1,
+        lastPlacedPieceId: null,
+        turn: 'blue',
+        mode: 'pve-easy',
+        isAnimating: false,
+        gameOver: false,
+        winner: null,
+        winCells: [],
+        stepCount: 1,
+        extraOrbitsLeft: 4,
+        soundEnabled: true,
+        predictEnabled: true,
+        pushRuleEnabled: false,
+        selectedPushFrom: null,
+        hasPushedThisTurn: false,
+        hoverCell: null
+      };
+
+      // ========================================================================
+      // 3. 清脆可愛 Web Audio API 音效 (全程包覆 try-catch 防止手機瀏覽器拋錯)
+      // ========================================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+        }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(function () {});
+            }
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+        playTone(type, startFreq, endFreq, duration, peakGain, delay) {
+          if (!state.soundEnabled) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + (delay || 0);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(startFreq, now);
+            if (endFreq !== startFreq) {
+              osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+            }
+            gain.gain.setValueAtTime(peakGain, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.01);
+          } catch (e) {
+            // 靜默忽略不支援音效的 WebView
+          }
+        }
+        // 清脆可愛泡泡落子音
+        playPlace() {
+          this.playTone('sine', 380, 620, 0.09, 0.32, 0);
+        }
+        // 輕快彈跳推擠音
+        playPush() {
+          this.playTone('triangle', 440, 680, 0.12, 0.25, 0);
+        }
+        // 溫柔旋轉滑動音
+        playOrbit() {
+          this.playTone('sine', 260, 390, 0.34, 0.2, 0);
+        }
+        // 歡樂勝利和弦音
+        playWin() {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          for (let i = 0; i < notes.length; i++) {
+            this.playTone('triangle', notes[i], notes[i], 0.4, 0.22, i * 0.09);
+          }
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      const unlockHandler = function () {
+        sfx.unlock();
+        document.removeEventListener('pointerdown', unlockHandler);
+        document.removeEventListener('touchstart', unlockHandler);
+      };
+      document.addEventListener('pointerdown', unlockHandler, { passive: true });
+      document.addEventListener('touchstart', unlockHandler, { passive: true });
+
+      // ========================================================================
+      // 4. DOM 參照與格子初始化
+      // ========================================================================
+      const gridCellsEl = document.getElementById('grid-cells');
+      const piecesLayerEl = document.getElementById('pieces-layer');
+      const previewLayerEl = document.getElementById('preview-layer');
+      const statusTextEl = document.getElementById('status-text');
+      const turnDotEl = document.getElementById('turn-indicator-dot');
+      const stepCounterEl = document.getElementById('step-counter');
+      const countBlueEl = document.getElementById('count-blue');
+      const countGreenEl = document.getElementById('count-green');
+      const cardBlueEl = document.getElementById('card-blue');
+      const cardGreenEl = document.getElementById('card-green');
+      const badgeBlueEl = document.getElementById('badge-blue');
+      const badgeGreenEl = document.getElementById('badge-green');
+      const labelGreenEl = document.getElementById('label-green');
+      const gameoverCardEl = document.getElementById('gameover-card');
+      const gameoverTitleEl = document.getElementById('gameover-title');
+      const gameoverDescEl = document.getElementById('gameover-desc');
+      const btnManualOrbit = document.getElementById('btn-manual-orbit');
+      const extraOrbitsLeftEl = document.getElementById('extra-orbits-left');
+      const pushHelperBox = document.getElementById('push-helper-box');
+      const pushHelperText = document.getElementById('push-helper-text');
+      const btnCancelPush = document.getElementById('btn-cancel-push');
+
+      let isTouchDevice = false;
+      window.addEventListener('touchstart', function () {
+        isTouchDevice = true;
+      }, { passive: true });
+
+      function initGridCells() {
+        gridCellsEl.innerHTML = '';
+        for (let i = 0; i < 16; i++) {
+          const cell = document.createElement('div');
+          const isInner = INNER_RING.indexOf(i) !== -1;
+          cell.className = 'cell-pit ' + (isInner ? 'cell-pit-inner' : 'cell-pit-outer');
+          cell.dataset.index = String(i);
+
+          cell.addEventListener('click', function () {
+            handleCellClick(i);
+          });
+
+          cell.addEventListener('pointerenter', function (e) {
+            if (e.pointerType === 'mouse' && !isTouchDevice) {
+              state.hoverCell = i;
+              renderPreview();
+            }
+          });
+          cell.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse' && state.hoverCell === i) {
+              state.hoverCell = null;
+              renderPreview();
+            }
+          });
+
+          gridCellsEl.appendChild(cell);
+        }
+      }
+
+      // ========================================================================
+      // 5. 幾何位置計算與棋子渲染 (含尺寸為 0 時的百分比備援計算)
+      // ========================================================================
+      function getCellRectStyle(index) {
+        const cellEl = gridCellsEl.children[index];
+        const layerRect = piecesLayerEl.getBoundingClientRect();
+        const cellRect = cellEl ? cellEl.getBoundingClientRect() : null;
+
+        if (cellRect && cellRect.width > 0 && layerRect.width > 0) {
+          const pad = cellRect.width * 0.1;
+          return {
+            left: (cellRect.left - layerRect.left + pad) + 'px',
+            top: (cellRect.top - layerRect.top + pad) + 'px',
+            width: (cellRect.width - pad * 2) + 'px',
+            height: (cellRect.height - pad * 2) + 'px'
+          };
+        }
+
+        const row = Math.floor(index / 4);
+        const col = index % 4;
+        return {
+          left: (col * 25 + 3) + '%',
+          top: (row * 25 + 3) + '%',
+          width: '19%',
+          height: '19%'
+        };
+      }
+
+      function getAdjacentIndices(idx) {
+        const r = Math.floor(idx / 4);
+        const c = idx % 4;
+        const adj = [];
+        if (r > 0) adj.push((r - 1) * 4 + c);
+        if (r < 3) adj.push((r + 1) * 4 + c);
+        if (c > 0) adj.push(r * 4 + (c - 1));
+        if (c < 3) adj.push(r * 4 + (c + 1));
+        return adj;
+      }
+
+      function canBePushed(idx) {
+        const piece = state.board[idx];
+        if (!piece || piece.color === state.turn) return false;
+        const adjList = getAdjacentIndices(idx);
+        for (let i = 0; i < adjList.length; i++) {
+          if (state.board[adjList[i]] === null) return true;
+        }
+        return false;
+      }
+
+      function renderPieces() {
+        const existingEls = new Map();
+        const children = Array.from(piecesLayerEl.children);
+        for (let i = 0; i < children.length; i++) {
+          existingEls.set(children[i].dataset.pieceId, children[i]);
+        }
+
+        const activeIds = new Set();
+        const isHumanTurn = !state.gameOver && !state.isAnimating && !(state.mode.indexOf('pve') === 0 && state.turn === 'green');
+
+        for (let i = 0; i < 16; i++) {
+          const piece = state.board[i];
+          if (!piece) continue;
+
+          const idStr = String(piece.id);
+          activeIds.add(idStr);
+
+          let pieceEl = existingEls.get(idStr);
+          if (!pieceEl) {
+            pieceEl = document.createElement('div');
+            pieceEl.dataset.pieceId = idStr;
+            pieceEl.innerHTML = CUTE_FACE_SVG;
+            piecesLayerEl.appendChild(pieceEl);
+          }
+
+          let classes = 'piece-entity ' + (piece.color === 'blue' ? 'piece-blue' : 'piece-green');
+          if (piece.id === state.lastPlacedPieceId && state.winCells.indexOf(i) === -1) {
+            classes += ' piece-last-move';
+          }
+          if (state.winCells.indexOf(i) !== -1) {
+            classes += ' piece-winner';
+          }
+
+          if (isHumanTurn && state.pushRuleEnabled && !state.hasPushedThisTurn && canBePushed(i)) {
+            classes += ' piece-pushable';
+            if (state.selectedPushFrom === i) {
+              classes += ' piece-selected-push';
+            }
+            pieceEl.onclick = function (e) {
+              e.stopPropagation();
+              handleOpponentPieceClick(i);
+            };
+          } else {
+            pieceEl.onclick = null;
+          }
+
+          pieceEl.className = classes;
+
+          const rect = getCellRectStyle(i);
+          pieceEl.style.left = rect.left;
+          pieceEl.style.top = rect.top;
+          pieceEl.style.width = rect.width;
+          pieceEl.style.height = rect.height;
+        }
+
+        existingEls.forEach(function (el, id) {
+          if (!activeIds.has(id)) el.remove();
+        });
+
+        const validPushTargets = state.selectedPushFrom !== null
+          ? getAdjacentIndices(state.selectedPushFrom).filter(function (adj) { return state.board[adj] === null; })
+          : [];
+
+        for (let i = 0; i < 16; i++) {
+          const cellEl = gridCellsEl.children[i];
+          if (!cellEl) continue;
+          cellEl.classList.remove('hoverable', 'push-target');
+          if (isHumanTurn) {
+            if (validPushTargets.indexOf(i) !== -1) {
+              cellEl.classList.add('push-target');
+            } else if (state.board[i] === null && state.selectedPushFrom === null) {
+              cellEl.classList.add('hoverable');
+            }
+          }
+        }
+      }
+
+      function renderPreview() {
+        previewLayerEl.innerHTML = '';
+        const isHumanTurn = !state.gameOver && !state.isAnimating && !(state.mode.indexOf('pve') === 0 && state.turn === 'green');
+        if (!isHumanTurn || state.hoverCell === null) return;
+        if (state.selectedPushFrom !== null) return;
+        if (state.board[state.hoverCell] !== null) return;
+
+        const ghostRect = getCellRectStyle(state.hoverCell);
+        const ghost = document.createElement('div');
+        ghost.className = 'piece-entity preview-ghost ' + (state.turn === 'blue' ? 'piece-blue' : 'piece-green');
+        ghost.innerHTML = CUTE_FACE_SVG;
+        ghost.style.left = ghostRect.left;
+        ghost.style.top = ghostRect.top;
+        ghost.style.width = ghostRect.width;
+        ghost.style.height = ghostRect.height;
+        previewLayerEl.appendChild(ghost);
+
+        if (state.predictEnabled) {
+          const predictedIdx = NEXT_POS[state.hoverCell];
+          const predRect = getCellRectStyle(predictedIdx);
+          const ring = document.createElement('div');
+          ring.className = 'piece-entity predict-ring';
+          ring.style.left = predRect.left;
+          ring.style.top = predRect.top;
+          ring.style.width = predRect.width;
+          ring.style.height = predRect.height;
+          previewLayerEl.appendChild(ring);
+        }
+      }
+
+      // ========================================================================
+      // 6. 玩家互動與回合流程控制
+      // ========================================================================
+      function handleOpponentPieceClick(idx) {
+        if (state.isAnimating || state.gameOver) return;
+        if (!state.pushRuleEnabled || state.hasPushedThisTurn) return;
+        if (state.mode.indexOf('pve') === 0 && state.turn === 'green') return;
+
+        if (state.selectedPushFrom === idx) {
+          state.selectedPushFrom = null;
+        } else if (canBePushed(idx)) {
+          state.selectedPushFrom = idx;
+        }
+        updateUI();
+      }
+
+      async function handleCellClick(idx) {
+        if (state.isAnimating || state.gameOver) return;
+        if (state.mode.indexOf('pve') === 0 && state.turn === 'green') return;
+
+        // 情況 A：正在選擇推擠目標空格
+        if (state.selectedPushFrom !== null) {
+          const validTargets = getAdjacentIndices(state.selectedPushFrom).filter(function (adj) {
+            return state.board[adj] === null;
+          });
+          if (validTargets.indexOf(idx) !== -1) {
+            state.board[idx] = state.board[state.selectedPushFrom];
+            state.board[state.selectedPushFrom] = null;
+            state.selectedPushFrom = null;
+            state.hasPushedThisTurn = true;
+            sfx.playPush();
+            updateUI();
+          } else {
+            state.selectedPushFrom = null;
+            updateUI();
+          }
+          return;
+        }
+
+        // 情況 B：正常落子
+        if (state.board[idx] !== null) return;
+        await executeTurnMove(idx);
+      }
+
+      async function executeTurnMove(cellIndex) {
+        state.isAnimating = true;
+        state.hoverCell = null;
+        state.selectedPushFrom = null;
+        renderPreview();
+
+        const newPieceId = state.nextPieceId++;
+        state.board[cellIndex] = {
+          id: newPieceId,
+          color: state.turn
+        };
+        state.lastPlacedPieceId = newPieceId;
+        sfx.playPlace();
+        renderPieces();
+        updateCounters();
+
+        await sleep(260);
+        await performOrbitStep();
+
+        const result = evaluateBoard(state.board);
+        if (result.winner) {
+          finishGame(result.winner, result.winCells);
+          return;
+        }
+
+        const emptyCount = state.board.filter(function (c) { return c === null; }).length;
+        if (emptyCount === 0) {
+          state.isAnimating = false;
+          state.hasPushedThisTurn = false;
+          state.turn = state.turn === 'blue' ? 'green' : 'blue';
+          state.stepCount++;
+          updateUI();
+          if (state.mode.indexOf('pve') === 0 && state.turn === 'green') {
+            await sleep(480);
+            await triggerExtraOrbit();
+          }
+          return;
+        }
+
+        state.turn = state.turn === 'blue' ? 'green' : 'blue';
+        state.stepCount++;
+        state.hasPushedThisTurn = false;
+        state.isAnimating = false;
+        updateUI();
+
+        if (!state.gameOver && state.mode.indexOf('pve') === 0 && state.turn === 'green') {
+          await sleep(400);
+          await executeAIMove();
+        }
+      }
+
+      async function performOrbitStep() {
+        const nextBoard = new Array(16).fill(null);
+        for (let i = 0; i < 16; i++) {
+          if (state.board[i] !== null) {
+            nextBoard[NEXT_POS[i]] = state.board[i];
+          }
+        }
+        state.board = nextBoard;
+        sfx.playOrbit();
+        renderPieces();
+        await sleep(440);
+      }
+
+      async function triggerExtraOrbit() {
+        if (state.isAnimating || state.gameOver || state.extraOrbitsLeft <= 0) return;
+        state.isAnimating = true;
+        state.extraOrbitsLeft--;
+        updateUI();
+
+        await performOrbitStep();
+
+        const result = evaluateBoard(state.board);
+        if (result.winner) {
+          finishGame(result.winner, result.winCells);
+          return;
+        }
+
+        if (state.extraOrbitsLeft <= 0) {
+          finishGame('draw', []);
+          return;
+        }
+
+        state.turn = state.turn === 'blue' ? 'green' : 'blue';
+        state.stepCount++;
+        state.isAnimating = false;
+        updateUI();
+
+        if (!state.gameOver && state.mode.indexOf('pve') === 0 && state.turn === 'green') {
+          await sleep(480);
+          await triggerExtraOrbit();
+        }
+      }
+
+      function evaluateBoard(boardArr) {
+        let blueWin = false;
+        let greenWin = false;
+        const winCells = [];
+
+        for (let i = 0; i < WIN_LINES.length; i++) {
+          const line = WIN_LINES[i];
+          const a = line[0], b = line[1], c = line[2], d = line[3];
+          const ca = boardArr[a] ? boardArr[a].color : null;
+          if (!ca) continue;
+          if (
+            boardArr[b] && ca === boardArr[b].color &&
+            boardArr[c] && ca === boardArr[c].color &&
+            boardArr[d] && ca === boardArr[d].color
+          ) {
+            if (ca === 'blue') blueWin = true;
+            if (ca === 'green') greenWin = true;
+            winCells.push(a, b, c, d);
+          }
+        }
+
+        const uniqueCells = Array.from(new Set(winCells));
+        if (blueWin && greenWin) return { winner: 'draw', winCells: uniqueCells };
+        if (blueWin) return { winner: 'blue', winCells: uniqueCells };
+        if (greenWin) return { winner: 'green', winCells: uniqueCells };
+        return { winner: null, winCells: [] };
+      }
+
+      function finishGame(winner, winCells) {
+        state.isAnimating = false;
+        state.gameOver = true;
+        state.winner = winner;
+        state.winCells = winCells;
+        renderPieces();
+        updateUI();
+
+        if (winner === 'blue' || winner === 'green') {
+          sfx.playWin();
+        }
+      }
+
+      // ========================================================================
+      // 7. AI 對戰引擎 (簡單 / 中等策略)
+      // ========================================================================
+      async function executeAIMove() {
+        if (state.gameOver) return;
+
+        const actions = generateLegalActions(state.board, 'green', state.pushRuleEnabled);
+        if (actions.length === 0) return;
+
+        let chosenAction = actions[0];
+
+        if (state.mode === 'pve-easy') {
+          let bestScore = -Infinity;
+          for (let i = 0; i < actions.length; i++) {
+            const act = actions[i];
+            const simAfterOrbit = simulateOrbit(act.boardAfterPlace);
+            const evalRes = evaluateBoard(simAfterOrbit);
+            let score = Math.random() * 20;
+            if (evalRes.winner === 'green') score += 1000;
+            else if (evalRes.winner === 'blue') score -= 800;
+            if (score > bestScore) {
+              bestScore = score;
+              chosenAction = act;
+            }
+          }
+        } else {
+          let bestScore = -Infinity;
+          for (let i = 0; i < actions.length; i++) {
+            const act = actions[i];
+            const score = evaluateActionMedium(act);
+            if (score > bestScore) {
+              bestScore = score;
+              chosenAction = act;
+            }
+          }
+        }
+
+        if (chosenAction.pushFrom !== null) {
+          state.isAnimating = true;
+          state.board[chosenAction.pushTo] = state.board[chosenAction.pushFrom];
+          state.board[chosenAction.pushFrom] = null;
+          sfx.playPush();
+          renderPieces();
+          await sleep(320);
+        }
+
+        await executeTurnMove(chosenAction.placeAt);
+      }
+
+      function generateLegalActions(boardArr, color, allowPush) {
+        const actions = [];
+        for (let i = 0; i < 16; i++) {
+          if (boardArr[i] === null) {
+            const copy = boardArr.slice();
+            copy[i] = { id: -1, color: color };
+            actions.push({ pushFrom: null, pushTo: null, placeAt: i, boardAfterPlace: copy });
+          }
+        }
+
+        if (allowPush) {
+          const oppColor = color === 'blue' ? 'green' : 'blue';
+          for (let from = 0; from < 16; from++) {
+            if (boardArr[from] && boardArr[from].color === oppColor) {
+              const adjList = getAdjacentIndices(from);
+              for (let j = 0; j < adjList.length; j++) {
+                const to = adjList[j];
+                if (boardArr[to] === null) {
+                  const pushedBoard = boardArr.slice();
+                  pushedBoard[to] = pushedBoard[from];
+                  pushedBoard[from] = null;
+                  for (let place = 0; place < 16; place++) {
+                    if (pushedBoard[place] === null) {
+                      const copy = pushedBoard.slice();
+                      copy[place] = { id: -1, color: color };
+                      actions.push({ pushFrom: from, pushTo: to, placeAt: place, boardAfterPlace: copy });
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        return actions;
+      }
+
+      function simulateOrbit(boardArr) {
+        const next = new Array(16).fill(null);
+        for (let i = 0; i < 16; i++) {
+          if (boardArr[i] !== null) next[NEXT_POS[i]] = boardArr[i];
+        }
+        return next;
+      }
+
+      function evaluateActionMedium(action) {
+        const afterMyOrbit = simulateOrbit(action.boardAfterPlace);
+        const myRes = evaluateBoard(afterMyOrbit);
+
+        if (myRes.winner === 'green') return 100000;
+        if (myRes.winner === 'blue') return -90000;
+        if (myRes.winner === 'draw') return 0;
+
+        const heuristic = scoreBoardHeuristic(afterMyOrbit, 'green') - scoreBoardHeuristic(afterMyOrbit, 'blue') * 1.15;
+        const oppActions = generateLegalActions(afterMyOrbit, 'blue', false);
+        let worstOppThreat = 0;
+
+        for (let i = 0; i < oppActions.length; i++) {
+          const afterOppOrbit = simulateOrbit(oppActions[i].boardAfterPlace);
+          const oppRes = evaluateBoard(afterOppOrbit);
+          if (oppRes.winner === 'blue') {
+            worstOppThreat = Math.max(worstOppThreat, 50000);
+          }
+        }
+
+        return heuristic - worstOppThreat + (Math.random() * 6 - 3);
+      }
+
+      function scoreBoardHeuristic(boardArr, color) {
+        const opp = color === 'blue' ? 'green' : 'blue';
+        let total = 0;
+        for (let i = 0; i < WIN_LINES.length; i++) {
+          const line = WIN_LINES[i];
+          let myCount = 0;
+          let oppCount = 0;
+          for (let j = 0; j < line.length; j++) {
+            const idx = line[j];
+            if (boardArr[idx] && boardArr[idx].color === color) myCount++;
+            else if (boardArr[idx] && boardArr[idx].color === opp) oppCount++;
+          }
+          if (oppCount === 0) {
+            if (myCount === 3) total += 120;
+            else if (myCount === 2) total += 25;
+            else if (myCount === 1) total += 4;
+          }
+        }
+        return total;
+      }
+
+      // ========================================================================
+      // 8. 介面更新與事件綁定
+      // ========================================================================
+      function updateCounters() {
+        let b = 0, g = 0;
+        for (let i = 0; i < 16; i++) {
+          const c = state.board[i];
+          if (c && c.color === 'blue') b++;
+          else if (c && c.color === 'green') g++;
+        }
+        countBlueEl.textContent = String(b);
+        countGreenEl.textContent = String(g);
+      }
+
+      function updateUI() {
+        updateCounters();
+        renderPieces();
+        renderPreview();
+
+        stepCounterEl.textContent = '第 ' + state.stepCount + ' 手';
+        labelGreenEl.textContent = state.mode === 'pvp' ? '薄荷綠 (後手)' : '薄荷綠 (AI)';
+
+        const emptyCount = state.board.filter(function (c) { return c === null; }).length;
+        if (!state.gameOver && emptyCount === 0) {
+          btnManualOrbit.classList.remove('hidden');
+          extraOrbitsLeftEl.textContent = String(state.extraOrbitsLeft);
+        } else {
+          btnManualOrbit.classList.add('hidden');
+        }
+
+        if (state.pushRuleEnabled && !state.gameOver) {
+          pushHelperBox.classList.remove('hidden');
+          if (state.selectedPushFrom !== null) {
+            pushHelperText.textContent = '👉 請點擊粉紅虛線框的相鄰空格完成推擠！';
+            btnCancelPush.classList.remove('hidden');
+          } else if (state.hasPushedThisTurn) {
+            pushHelperText.textContent = '✅ 已完成推擠，現在請點擊空格落子。';
+            btnCancelPush.classList.add('hidden');
+          } else {
+            pushHelperText.textContent = '💡 可先點選對手棋子推至相鄰空格，或直接落子。';
+            btnCancelPush.classList.add('hidden');
+          }
+        } else {
+          pushHelperBox.classList.add('hidden');
+        }
+
+        if (state.gameOver) {
+          gameoverCardEl.classList.remove('hidden');
+          badgeBlueEl.classList.add('hidden');
+          badgeGreenEl.classList.add('hidden');
+
+          if (state.winner === 'blue') {
+            statusTextEl.textContent = '對局結束：晴空藍獲得勝利！';
+            turnDotEl.className = 'status-dot piece-blue';
+            gameoverTitleEl.textContent = '🎉 晴空藍獲勝！';
+            gameoverDescEl.textContent = '共歷經 ' + state.stepCount + ' 手，在軌道旋轉後達成四子連線';
+          } else if (state.winner === 'green') {
+            statusTextEl.textContent = '對局結束：薄荷綠獲得勝利！';
+            turnDotEl.className = 'status-dot piece-green';
+            gameoverTitleEl.textContent = state.mode === 'pvp' ? '🎉 薄荷綠獲勝！' : '🤖 薄荷綠 (AI) 獲勝！';
+            gameoverDescEl.textContent = '共歷經 ' + state.stepCount + ' 手，在軌道旋轉後達成四子連線';
+          } else {
+            statusTextEl.textContent = '對局結束：雙方平手！';
+            turnDotEl.className = 'status-dot';
+            turnDotEl.style.background = '#facc15';
+            gameoverTitleEl.textContent = '🤝 勢均力敵 · 平手！';
+            gameoverDescEl.textContent = '雙方同時連線或軌道旋轉次數已達上限';
+          }
+          return;
+        }
+
+        gameoverCardEl.classList.add('hidden');
+        turnDotEl.style.background = '';
+
+        if (state.turn === 'blue') {
+          turnDotEl.className = 'status-dot piece-blue';
+          statusTextEl.textContent = emptyCount === 0 ? '藍棋回合：棋盤已滿，請啟動旋轉' : '藍棋回合：請選擇空格落子';
+          cardBlueEl.className = 'player-card active-blue';
+          cardGreenEl.className = 'player-card inactive';
+          badgeBlueEl.classList.remove('hidden');
+          badgeBlueEl.textContent = '行動中';
+          badgeGreenEl.classList.add('hidden');
+        } else {
+          turnDotEl.className = 'status-dot piece-green';
+          const isAI = state.mode.indexOf('pve') === 0;
+          statusTextEl.textContent = isAI ? '綠棋 (AI) 正在思考策略...' : (emptyCount === 0 ? '綠棋回合：請啟動旋轉' : '綠棋回合：請選擇空格落子');
+          cardGreenEl.className = 'player-card active-green';
+          cardBlueEl.className = 'player-card inactive';
+          badgeGreenEl.classList.remove('hidden');
+          badgeGreenEl.textContent = isAI ? '思考中' : '行動中';
+          badgeBlueEl.classList.add('hidden');
+        }
+      }
+
+      function resetGame() {
+        state.board = new Array(16).fill(null);
+        state.nextPieceId = 1;
+        state.lastPlacedPieceId = null;
+        state.turn = 'blue';
+        state.isAnimating = false;
+        state.gameOver = false;
+        state.winner = null;
+        state.winCells = [];
+        state.stepCount = 1;
+        state.extraOrbitsLeft = 4;
+        state.selectedPushFrom = null;
+        state.hasPushedThisTurn = false;
+        state.hoverCell = null;
+        piecesLayerEl.innerHTML = '';
+        previewLayerEl.innerHTML = '';
+        updateUI();
+      }
+
+      function sleep(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      document.getElementById('btn-restart').addEventListener('click', resetGame);
+      document.getElementById('btn-play-again').addEventListener('click', resetGame);
+      btnManualOrbit.addEventListener('click', triggerExtraOrbit);
+
+      btnCancelPush.addEventListener('click', function () {
+        state.selectedPushFrom = null;
+        updateUI();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', function () {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+        if (state.soundEnabled) sfx.playPlace();
+      });
+
+      document.getElementById('toggle-predict').addEventListener('change', function (e) {
+        state.predictEnabled = e.target.checked;
+        renderPreview();
+      });
+
+      document.getElementById('toggle-push').addEventListener('change', function (e) {
+        state.pushRuleEnabled = e.target.checked;
+        state.selectedPushFrom = null;
+        updateUI();
+      });
+
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      for (let i = 0; i < modeBtns.length; i++) {
+        modeBtns[i].addEventListener('click', function () {
+          for (let j = 0; j < modeBtns.length; j++) {
+            modeBtns[j].classList.remove('active');
+          }
+          this.classList.add('active');
+          state.mode = this.dataset.mode;
+          resetGame();
+        });
+      }
+
+      const rulesModal = document.getElementById('rules-modal');
+      document.getElementById('btn-rules').addEventListener('click', function () {
+        rulesModal.classList.add('open');
+      });
+      const closeRules = function () {
+        rulesModal.classList.remove('open');
+      };
+      document.getElementById('btn-close-rules').addEventListener('click', closeRules);
+      document.getElementById('btn-confirm-rules').addEventListener('click', closeRules);
+      rulesModal.addEventListener('click', function (e) {
+        if (e.target === rulesModal) closeRules();
+      });
+
+      window.addEventListener('resize', function () {
+        renderPieces();
+        renderPreview();
+      });
+
+      // ========================================================================
+      // 9. 確保在任何載入時機下必定正確啟動渲染
+      // ========================================================================
+      function boot() {
+        initGridCells();
+        updateUI();
+        requestAnimationFrame(function () {
+          renderPieces();
+          renderPreview();
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
