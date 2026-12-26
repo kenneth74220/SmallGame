@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>鑰匙與門大逃脫</title>
+<style>
+  :root{
+    --bg1:#bfe9ff; --bg2:#e6dcff; --bg3:#ffe9f3;
+    --panel:#ffffff; --panel2:#f4f8ff;
+    --ink:#22304a; --muted:#5b6b87; --line:#d8e2f2;
+    --accent:#ff7a59; --accent-ink:#fff;
+    --teal:#0ea5a4; --gold:#f5b301; --bad:#e5484d; --good:#1fa971;
+    --shadow:0 10px 28px rgba(34,48,74,.16);
+    --chip:#eef3fd;
+    --stage1:#dff3ff; --stage2:#fff3d9; --ground1:rgba(94,201,122,.20); --ground2:rgba(245,197,107,.38);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg1:#101a33; --bg2:#1d2148; --bg3:#2b1d3d;
+      --panel:#1c2742; --panel2:#232f4f;
+      --ink:#eef3ff; --muted:#a9b8d6; --line:#33436b;
+      --accent:#ff8a6b; --chip:#27355a;
+      --stage1:#16233f; --stage2:#2a2340; --ground1:rgba(94,201,122,.16); --ground2:rgba(245,197,107,.20);
+      --shadow:0 10px 28px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit;color:inherit;cursor:pointer;min-height:2.75rem}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  .wrap{max-width:1020px;margin:0 auto;padding:18px 14px 44px}
+  .hero{text-align:center;padding:8px 4px 2px}
+  .hero h1{margin:0;font-size:clamp(1.7rem,5.5vw,2.6rem);letter-spacing:.02em}
+  .hero p{margin:8px auto 0;color:var(--muted);max-width:640px;line-height:1.65}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px;margin-top:16px}
+  .panel h2{margin:0 0 4px;font-size:1.15rem}
+  .panel .sub{color:var(--muted);font-size:.92rem;line-height:1.6;margin:0 0 12px}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .rule{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;line-height:1.6;font-size:.95rem}
+  .rule b{display:block;margin-bottom:2px}
+  @media(max-width:640px){.rules{grid-template-columns:1fr}}
+  .settings{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:640px){.settings{grid-template-columns:1fr}}
+  .setting{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .setting .lab b{display:block;font-size:1.02rem}
+  .setting .lab span{color:var(--muted);font-size:.85rem}
+  .stepper{display:flex;align-items:center;gap:6px;flex:none}
+  .stepper button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:1.3rem;font-weight:700;line-height:1}
+  .stepper .val{min-width:2.2rem;text-align:center;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .hint{margin-top:12px;background:var(--chip);border-radius:14px;padding:10px 14px;line-height:1.65;font-size:.95rem}
+  .checkrow{display:flex;gap:12px;align-items:flex-start;margin-top:12px;background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;line-height:1.6}
+  .checkrow.on{border-color:var(--accent)}
+  .checkrow input{width:26px;height:26px;flex:none;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+  .checkrow b{display:block;font-size:1.02rem}
+  .checkrow span{color:var(--muted);font-size:.9rem}
+  .check-mini{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:700;min-height:2.5rem;cursor:pointer}
+  .check-mini.on{border-color:var(--accent)}
+  .check-mini input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent);cursor:pointer}
+  .pickers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .picker{border:2px solid var(--line);background:var(--panel2);border-radius:999px;padding:8px 16px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .picker.active{border-color:var(--accent);background:var(--panel)}
+  .picker .mini{width:30px;height:30px;display:inline-flex}
+  .picker .mini svg{width:100%;height:100%}
+  .chars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:760px){.chars{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:420px){.chars{grid-template-columns:repeat(2,1fr)}}
+  .char{border:2px solid var(--line);background:var(--panel2);border-radius:18px;padding:10px 6px 8px;text-align:center;position:relative;transition:transform .12s,border-color .12s}
+  .char svg{width:76px;height:76px;max-width:100%}
+  .char .nm{font-weight:800;margin-top:2px}
+  .char .own{font-size:.78rem;color:var(--muted);min-height:1em}
+  .char.sel{border-color:var(--accent);background:var(--panel);transform:translateY(-2px)}
+  .char.taken{opacity:.55}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:center}
+  .big{background:var(--accent);color:var(--accent-ink);border:none;border-radius:999px;padding:14px 34px;font-size:1.12rem;font-weight:800;box-shadow:0 8px 20px rgba(255,122,89,.4)}
+  .ghost{background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:12px 24px;font-weight:700}
+  .order-list{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:6px auto 0}
+  .order-row{display:flex;align-items:center;gap:14px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:10px 16px;animation:pop .45s both}
+  .order-row .no{font-size:1.5rem;font-weight:900;color:var(--accent);min-width:2rem;text-align:center}
+  .order-row svg{width:58px;height:58px}
+  .order-row .who b{font-size:1.08rem}
+  .order-row .who span{display:block;color:var(--muted);font-size:.88rem}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .turnbar{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:10px 16px;margin-top:12px}
+  .turnbar svg{width:54px;height:54px;flex:none}
+  .turnbar .t b{font-size:1.18rem}
+  .turnbar .t span{display:block;color:var(--muted);line-height:1.55}
+  /* ===== 舞台：門在上方、鑰匙在中間、角色在最下方待命 ===== */
+  .stage{position:relative;margin-top:14px;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+    padding:14px 12px 10px;overflow:hidden;
+    background:linear-gradient(180deg,var(--stage1) 0%,var(--stage2) 78%)}
+  .stage button:disabled{opacity:1;cursor:default}
+  .zone-lab{font-weight:900;font-size:1.02rem;margin:2px 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+  .zone-lab span{color:var(--muted);font-size:.85rem;font-weight:600}
+  .zone-lab.keys-lab{margin-top:14px}
+  .doors{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;position:relative;z-index:1}
+  .door{border:none;background:none;padding:0;text-align:center;position:relative;width:clamp(84px,16vw,124px);flex:0 1 auto}
+  .door .frame{border-radius:70px 70px 14px 14px;padding:10px 10px 0;border:3px solid rgba(34,48,74,.18);position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;min-height:clamp(116px,19vw,152px)}
+  .door.ready .frame{animation:ringPulse .9s ease-in-out infinite alternate}
+  @keyframes ringPulse{from{box-shadow:0 0 0 2px rgba(255,122,89,.35)}to{box-shadow:0 0 0 6px rgba(255,122,89,.75)}}
+  .door .leaf{position:absolute;inset:8px 8px 0;border-radius:62px 62px 8px 8px;transition:transform .7s cubic-bezier(.3,.7,.3,1);transform-origin:left center;box-shadow:inset 0 0 0 3px rgba(0,0,0,.14)}
+  .door .leaf::before,.door .leaf::after{content:"";position:absolute;left:16%;right:16%;border:3px solid rgba(0,0,0,.16);border-radius:40px 40px 10px 10px}
+  .door .leaf::before{top:12%;height:34%}
+  .door .leaf::after{top:56%;height:30%;border-radius:10px}
+  .door .knob{position:absolute;right:14%;top:52%;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d99a06);box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:2}
+  .door .plate{position:relative;z-index:3;display:inline-block;background:rgba(255,255,255,.92);color:#22304a;font-weight:900;border-radius:999px;padding:2px 14px;margin-top:2px;font-size:.95rem}
+  .door .inside{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;color:#5c4300}
+  .door.opened .frame{background:radial-gradient(circle at 50% 38%,#fff7d6,#ffd76e 70%,#f5b301) !important}
+  .door .inside svg{width:60px;height:60px;animation:hop .8s ease-in-out infinite alternate}
+  .door .inside .esc-nm{font-weight:900;font-size:.92rem;background:rgba(255,255,255,.85);border-radius:999px;padding:1px 10px}
+  .door.opened .leaf{transform:perspective(500px) rotateY(-72deg)}
+  .door.sel .frame{box-shadow:0 0 0 4px var(--accent);transform:translateY(-3px)}
+  .door .tried{position:absolute;top:8px;right:8px;z-index:4;background:var(--bad);color:#fff;font-weight:900;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:.95rem}
+  .door .cap{margin-top:7px;font-weight:800}
+  .door .cap span{display:block;color:var(--muted);font-weight:600;font-size:.82rem}
+  .door.shake .frame{animation:shake .5s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-1.2deg)}40%{transform:translateX(6px) rotate(1.2deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+  .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;position:relative;z-index:1}
+  .key{border:2px solid var(--line);background:var(--panel);border-radius:18px;padding:8px 6px 6px;text-align:center;position:relative;transition:transform .15s,border-color .15s,box-shadow .15s;width:clamp(104px,23vw,146px);flex:0 1 auto}
+  .key svg{width:104px;max-width:100%;height:48px}
+  .key .nm{font-weight:800}
+  .key.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent);transform:translateY(-3px)}
+  .key.ready{animation:keyBob 1.1s ease-in-out infinite alternate}
+  @keyframes keyBob{from{box-shadow:0 0 0 0 rgba(255,122,89,0)}to{box-shadow:0 0 0 4px rgba(255,122,89,.55);border-color:var(--accent)}}
+  .key .tried{position:absolute;top:8px;right:8px;background:var(--bad);color:#fff;font-weight:900;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;z-index:2}
+  .key.decoy{opacity:.5;filter:grayscale(.8)}
+  .key.ghost{border-style:dashed;background:transparent}
+  .key.ghost svg{opacity:.2;filter:grayscale(.9)}
+  .key.ghost .nm{opacity:.55}
+  .key.held-ghost{border-color:var(--accent)}
+  .key .badge-wrap{min-height:22px;display:flex;align-items:center;justify-content:center}
+  .key .badge{display:inline-block;font-size:.78rem;font-weight:800;color:var(--bad);border:1.5px solid var(--bad);border-radius:999px;padding:0 9px}
+  .key .badge.ok{color:var(--good);border-color:var(--good)}
+  .key .badge.held{color:var(--accent);border-color:var(--accent)}
+  /* 最下方待命區 */
+  .standby-zone{margin-top:14px;position:relative;z-index:1;border-top:3px dashed rgba(34,48,74,.25);border-radius:16px;
+    background:linear-gradient(180deg,var(--ground1),var(--ground2));padding:8px 6px 6px}
+  .standby-zone .zone-lab{margin-bottom:30px}
+  .standby{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px}
+  .slot{flex:0 1 96px;min-width:0;text-align:center;border:2px solid transparent;border-radius:16px;padding:4px 2px 5px;position:relative}
+  .slot.cur{border-color:var(--accent);background:rgba(255,255,255,.45)}
+  @media (prefers-color-scheme: dark){.slot.cur{background:rgba(255,255,255,.08)}}
+  .slot .no{position:absolute;top:2px;left:4px;font-size:.72rem;font-weight:900;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-width:20px;height:20px;line-height:18px;z-index:2}
+  .slot.cur .no{color:#fff;background:var(--accent);border-color:var(--accent)}
+  .slot .avatar{width:64px;max-width:100%;margin:0 auto;aspect-ratio:1}
+  .slot .avatar svg{width:100%;height:100%;display:block}
+  .slot.waiting .avatar{animation:idleBob 1.7s ease-in-out infinite alternate}
+  .slot .avatar.hidden-avatar{visibility:hidden}
+  .slot.esc .avatar{opacity:.45;filter:grayscale(.7)}
+  .slot .nm{font-weight:800;font-size:.82rem;line-height:1.25;overflow-wrap:anywhere}
+  .slot .tag{color:var(--muted);font-size:.7rem;font-weight:700;line-height:1.3}
+  .slot.cur .tag{color:var(--accent)}
+  @keyframes idleBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+  /* 跑來跑去的主角 */
+  .actor{position:absolute;left:0;top:0;width:clamp(68px,14vw,92px);aspect-ratio:1;z-index:30;pointer-events:none;will-change:transform}
+  .actor .bubble{position:absolute;left:50%;bottom:calc(100% - 4px);transform:translateX(calc(-50% + var(--bshift,0px)));
+    width:max-content;max-width:178px;text-align:center;background:var(--panel);color:var(--ink);
+    border:2px solid var(--line);border-radius:14px;padding:4px 11px;font-weight:800;font-size:.86rem;line-height:1.4;
+    box-shadow:0 6px 16px rgba(34,48,74,.18);z-index:3}
+  .actor .bubble::after{content:"";position:absolute;left:calc(50% - var(--bshift,0px));bottom:-8px;transform:translateX(-50%);
+    border:5px solid transparent;border-top-color:var(--panel);border-bottom:none}
+  .actor-flip{width:100%;height:100%}
+  .actor-body{position:relative;width:100%;height:100%}
+  .actor-body>svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 5px rgba(34,48,74,.25))}
+  .actor .held-key{position:absolute;right:-18px;bottom:4px;width:56px;z-index:2;transform:rotate(-16deg);filter:drop-shadow(0 3px 4px rgba(34,48,74,.3))}
+  .actor .held-key svg{width:100%;height:auto;display:block}
+  .actor .shadow{position:absolute;left:18%;right:18%;bottom:-5px;height:12px;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(34,48,74,.35),rgba(34,48,74,0) 70%)}
+  .actor.mode-idle .actor-body{animation:idleBob 1.5s ease-in-out infinite alternate}
+  .actor.mode-running .actor-body{animation:runBob .26s ease-in-out infinite alternate}
+  @keyframes runBob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-10px) rotate(3deg)}}
+  .actor.mode-pickup .actor-body{animation:pickupHop .5s ease-out}
+  @keyframes pickupHop{0%{transform:translateY(0)}40%{transform:translateY(-22px) rotate(-4deg)}100%{transform:translateY(0)}}
+  .actor.mode-jumping .actor-body{animation:jumpHappy .52s ease-in-out 3}
+  @keyframes jumpHappy{
+    0%,100%{transform:translateY(0) scale(1,1)}
+    18%{transform:translateY(3px) scale(1.1,.86)}
+    45%{transform:translateY(-38px) scale(.95,1.06) rotate(-3deg)}
+    70%{transform:translateY(-10px) scale(1,1) rotate(3deg)}
+  }
+  .actor.mode-jumping .shadow{animation:shadowPulse .52s ease-in-out 3}
+  @keyframes shadowPulse{0%,100%{transform:scaleX(1);opacity:1}45%{transform:scaleX(.55);opacity:.5}}
+  .actor.mode-sad .actor-body{animation:sadSway .8s ease-in-out infinite alternate}
+  @keyframes sadSway{from{transform:translateY(5px) rotate(4deg)}to{transform:translateY(7px) rotate(-3deg)}}
+  .actor.mode-insert .actor-body{animation:insertWiggle .18s ease-in-out infinite alternate}
+  @keyframes insertWiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateX(2px)}}
+  .actor.mode-shake .actor-body{animation:headShake .5s ease-in-out}
+  @keyframes headShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px) rotate(-3deg)}55%{transform:translateX(6px) rotate(3deg)}80%{transform:translateX(-3px)}}
+  .actor.mode-gone .actor-body{animation:enterDoor .55s ease-in forwards}
+  .actor.mode-gone .bubble,.actor.mode-gone .shadow{animation:fadeOut .4s ease-in forwards}
+  @keyframes enterDoor{to{transform:translateY(-30px) scale(.45);opacity:0}}
+  @keyframes fadeOut{to{opacity:0}}
+  .actor .burst{position:absolute;left:50%;top:36%;font-size:1.25rem;font-weight:900;z-index:2;
+    animation:burstPop .85s ease-out infinite;pointer-events:none}
+  @keyframes burstPop{
+    0%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-16px) scale(.55);opacity:1}
+    100%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-66px) scale(1.3);opacity:0}
+  }
+  .msg{margin-top:12px;border-radius:16px;padding:10px 16px;font-weight:800;line-height:1.55;text-align:center;font-size:1.02rem;min-height:52px;display:flex;align-items:center;justify-content:center}
+  .msg.good{background:#dcf7ea;color:#0c6b45}
+  .msg.bad{background:#ffe3e3;color:#9c1f24}
+  .msg.info{background:var(--chip);color:var(--ink)}
+  @media (prefers-color-scheme: dark){
+    .msg.good{background:#123c2c;color:#8ff0c4}
+    .msg.bad{background:#4a1d22;color:#ffb3b8}
+  }
+  .log{margin-top:16px;color:var(--muted);font-size:.92rem;line-height:1.75}
+  .log b{color:var(--ink)}
+  .end-scene{text-align:center;padding:10px 0 0}
+  .crybox{position:relative;display:inline-block;margin-top:6px}
+  .crybox .cloud{width:190px;height:64px;margin:0 auto;position:relative;z-index:2}
+  .crybox .big-char svg{width:190px;height:190px}
+  .tear{position:absolute;width:16px;height:24px;z-index:3;animation:fall 1.15s ease-in infinite}
+  .tear path{fill:#4db8ff}
+  @keyframes fall{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(88px);opacity:0}}
+  .puddle{width:220px;height:26px;background:radial-gradient(ellipse at center,rgba(77,184,255,.65),rgba(77,184,255,0) 70%);margin:-8px auto 0;border-radius:50%}
+  .esc-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+  .esc-item{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-align:center;min-width:104px}
+  .esc-item svg{width:62px;height:62px;animation:hop .7s ease-in-out infinite alternate}
+  .esc-item b{display:block}
+  .esc-item span{color:var(--muted);font-size:.83rem}
+  .toprow{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .smallbtn{background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:700;min-height:2.5rem}
+  @media(max-width:640px){
+    .wrap{padding:12px 10px 36px}
+    .toprow{margin-top:6px}
+    .smallbtn{padding:5px 13px;min-height:2.25rem}
+    .check-mini{padding:5px 13px;min-height:2.25rem}
+    .turnbar{padding:8px 12px;gap:9px}
+    .turnbar svg{width:44px;height:44px}
+    .turnbar .t b{font-size:1.05rem}
+    .turnbar .t span{font-size:.88rem}
+    .msg{padding:8px 12px;font-size:.96rem;min-height:46px}
+    .stage{padding:10px 8px 8px;margin-top:10px}
+    .zone-lab{font-size:.95rem;margin-bottom:6px}
+    .zone-lab span{display:none}
+    .zone-lab.keys-lab{margin-top:10px}
+    .doors{gap:8px}
+    .door{width:clamp(72px,24vw,92px)}
+    .door .frame{min-height:104px;padding:7px 6px 0}
+    .door .plate{font-size:.82rem;padding:1px 10px}
+    .door .cap{font-size:.85rem;margin-top:4px}
+    .door .cap span{display:none}
+    .door .inside svg{width:48px;height:48px}
+    .keys{gap:8px}
+    .key{width:clamp(90px,28vw,112px);padding:6px 4px 4px}
+    .key svg{height:40px}
+    .key .nm{font-size:.9rem}
+    .key .badge-wrap{min-height:19px}
+    .key .badge{font-size:.7rem;padding:0 7px}
+    .standby-zone{margin-top:10px;padding:6px 4px 4px}
+    .slot .avatar{width:50px}
+    .slot .nm{font-size:.74rem}
+    .slot .tag{font-size:.66rem}
+    .actor{width:72px}
+    .actor .bubble{font-size:.8rem;max-width:150px;padding:3px 9px}
+    .actor .held-key{width:48px;right:-18px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+<script>
+"use strict";
+/* ============ 資料 ============ */
+var CHARACTERS = [
+  {id:"turtle-s", name:"小海龜"},
+  {id:"whaleshark", name:"鯨鯊"},
+  {id:"pineapple", name:"鳳梨哥"},
+  {id:"avocado", name:"酪梨哥"},
+  {id:"macaw", name:"大金剛鸚鵡"},
+  {id:"dolphin", name:"小海豚"},
+  {id:"shark", name:"鯊魚"},
+  {id:"whale", name:"大鯨魚"},
+  {id:"turtle-cube", name:"方塊龜"},
+  {id:"turtle-m", name:"中海龜"}
+];
+var SHAPES = [
+  {id:"star", name:"星星", color:"#f5b301"},
+  {id:"heart", name:"愛心", color:"#ef476f"},
+  {id:"moon", name:"月亮", color:"#7c6bd9"},
+  {id:"bolt", name:"閃電", color:"#ff8c1a"},
+  {id:"flower", name:"花朵", color:"#ff6fae"},
+  {id:"shell", name:"貝殼", color:"#ff9e7d"},
+  {id:"diamond", name:"鑽石", color:"#29b6e8"},
+  {id:"leaf", name:"樹葉", color:"#2fbf71"},
+  {id:"sun", name:"太陽", color:"#ffb703"},
+  {id:"snow", name:"雪花", color:"#5cc8e6"},
+  {id:"note", name:"音符", color:"#9b5de5"},
+  {id:"crown", name:"皇冠", color:"#e8a100"},
+  {id:"clover", name:"幸運草", color:"#1fa971"},
+  {id:"cloud", name:"雲朵", color:"#6ba8d9"}
+];
+var DOOR_COLORS = ["#ef476f","#118ab2","#06d6a0","#ff9f1c","#9b5de5","#f15bb5","#00bbf9","#8ac926","#ff595e","#6a4c93"];
+var DOOR_NAMES = ["紅門","藍門","綠門","橘門","紫門","粉門","天藍門","草綠門","珊瑚門","葡萄門"];
+
+function charName(id){ for(var i=0;i<CHARACTERS.length;i++) if(CHARACTERS[i].id===id) return CHARACTERS[i].name; return id; }
+function shapeOf(id){ for(var i=0;i<SHAPES.length;i++) if(SHAPES[i].id===id) return SHAPES[i]; return SHAPES[0]; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+/* ============ 角色 SVG ============ */
+function eyes(x1,x2,y,r){ r=r||3.2; return '<circle cx="'+x1+'" cy="'+y+'" r="'+r+'" fill="#22304a"/><circle cx="'+x2+'" cy="'+y+'" r="'+r+'" fill="#22304a"/>'; }
+function smile(x,y,w){ return '<path d="M'+(x-w)+' '+y+' Q'+x+' '+(y+w*0.9)+' '+(x+w)+' '+y+'" fill="none" stroke="#22304a" stroke-width="2.6" stroke-linecap="round"/>'; }
+function blush(x1,x2,y){ return '<ellipse cx="'+x1+'" cy="'+y+'" rx="5" ry="3.2" fill="#ffb3c1" opacity=".85"/><ellipse cx="'+x2+'" cy="'+y+'" rx="5" ry="3.2" fill="#ffb3c1" opacity=".85"/>'; }
+
+function turtleSVG(shell,skin,scale,spots){
+  var s='<g transform="translate(50 52) scale('+scale+') translate(-50 -52)">';
+  s+='<ellipse cx="30" cy="76" rx="11" ry="6" fill="'+skin+'" transform="rotate(24 30 76)"/>';
+  s+='<ellipse cx="66" cy="78" rx="11" ry="6" fill="'+skin+'" transform="rotate(-18 66 78)"/>';
+  s+='<ellipse cx="44" cy="56" rx="34" ry="27" fill="'+shell+'"/>';
+  s+='<ellipse cx="44" cy="54" rx="25" ry="19" fill="rgba(255,255,255,.22)"/>';
+  if(spots){ s+='<circle cx="34" cy="48" r="6" fill="rgba(0,0,0,.18)"/><circle cx="54" cy="60" r="7" fill="rgba(0,0,0,.18)"/><circle cx="48" cy="42" r="4.5" fill="rgba(0,0,0,.18)"/>'; }
+  else { s+='<path d="M44 38 l9 6 v11 l-9 6 l-9 -6 v-11 z" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2.4"/>'; }
+  s+='<circle cx="82" cy="48" r="14" fill="'+skin+'"/>';
+  s+=eyes(78,88,46)+smile(83,53,4.5)+blush(72,93,54);
+  return s+'</g>';
+}
+function charSVG(id){
+  var inner="";
+  if(id==="turtle-s") inner=turtleSVG("#57cc7a","#a7e8b5",0.82,false);
+  else if(id==="turtle-m") inner=turtleSVG("#2f9e5f","#7fd6a0",1.04,true);
+  else if(id==="turtle-cube"){
+    inner='<rect x="24" y="70" width="14" height="12" rx="3" fill="#7fd6a0"/><rect x="56" y="70" width="14" height="12" rx="3" fill="#7fd6a0"/>'
+      +'<rect x="16" y="26" width="56" height="52" rx="9" fill="#3aa655"/>'
+      +'<path d="M16 43h56M16 61h56M35 26v52M54 26v52" stroke="rgba(0,0,0,.25)" stroke-width="3"/>'
+      +'<rect x="38" y="46" width="13" height="12" fill="#ffd76e"/>'
+      +'<rect x="72" y="36" width="22" height="22" rx="6" fill="#a7e8b5"/>'
+      +eyes(79,88,45,2.8)+smile(83,51,4)+blush(74,92,52);
+  }
+  else if(id==="whaleshark"){
+    inner='<path d="M18 52 L4 36 L8 52 L4 68 Z" fill="#5b7fa6"/>'
+      +'<ellipse cx="52" cy="54" rx="40" ry="24" fill="#7ba3c7"/>'
+      +'<path d="M44 32 q8 -12 16 -2 q-8 4 -16 2" fill="#5b7fa6"/>'
+      +'<ellipse cx="52" cy="66" rx="30" ry="12" fill="#dcecf8"/>'
+      +'<circle cx="34" cy="46" r="3" fill="#fff"/><circle cx="48" cy="40" r="3" fill="#fff"/><circle cx="60" cy="48" r="3" fill="#fff"/><circle cx="42" cy="56" r="2.6" fill="#fff"/><circle cx="66" cy="40" r="2.6" fill="#fff"/><circle cx="26" cy="56" r="2.6" fill="#fff"/>'
+      +'<path d="M74 58 q10 6 18 0" fill="none" stroke="#22304a" stroke-width="3" stroke-linecap="round"/>'
+      +eyes(76,76,48,3.4)+blush(68,68,56);
+  }
+  else if(id==="shark"){
+    inner='<path d="M20 54 L4 38 L9 54 L4 70 Z" fill="#7d8fa3"/>'
+      +'<ellipse cx="52" cy="56" rx="40" ry="23" fill="#93a7bb"/>'
+      +'<path d="M42 36 q6 -18 18 -16 q-2 12 -6 18 z" fill="#7d8fa3"/>'
+      +'<ellipse cx="54" cy="67" rx="30" ry="11" fill="#f2f7fb"/>'
+      +'<path d="M40 70 l12 10 l4 -12 z" fill="#7d8fa3"/>'
+      +'<path d="M70 58 q12 8 22 1 l-4 6 l-4 -5 l-4 6 l-4 -6 l-4 5 z" fill="#fff" stroke="#c9d6e2" stroke-width="1.4"/>'
+      +'<path d="M70 44 l10 3" stroke="#22304a" stroke-width="3" stroke-linecap="round"/>'
+      +eyes(76,76,50,3.4);
+  }
+  else if(id==="dolphin"){
+    inner='<path d="M14 62 q-10 -2 -12 -14 q10 0 14 8 q2 -8 10 -10 q-2 10 -6 16 z" fill="#3d8fd1"/>'
+      +'<path d="M16 64 q14 -30 44 -30 q22 0 30 14 l8 2 q-6 6 -14 5 q-4 14 -24 18 q-26 5 -44 -9z" fill="#57a8e0"/>'
+      +'<path d="M28 66 q16 8 34 2 q-14 10 -34 -2z" fill="#dcecf8"/>'
+      +'<path d="M46 36 q4 -14 16 -14 q-2 10 -8 16 z" fill="#3d8fd1"/>'
+      +'<path d="M48 66 l10 12 l6 -12 z" fill="#3d8fd1"/>'
+      +eyes(76,76,48,3.4)+'<path d="M80 56 q6 3 12 0" fill="none" stroke="#22304a" stroke-width="2.6" stroke-linecap="round"/>'+blush(68,68,56);
+  }
+  else if(id==="whale"){
+    inner='<path d="M78 34 q14 -12 18 -2 q-8 4 -10 8 q8 0 10 6 q-10 6 -20 -2z" fill="#3d7fc4"/>'
+      +'<ellipse cx="46" cy="58" rx="38" ry="27" fill="#4f97d9"/>'
+      +'<path d="M14 66 q32 16 64 0 q-6 16 -32 16 q-26 0 -32 -16z" fill="#dcecf8"/>'
+      +'<path d="M24 72 q22 9 44 0M28 78 q18 7 36 0" fill="none" stroke="#a9cbe8" stroke-width="2.4"/>'
+      +'<ellipse cx="52" cy="72" rx="12" ry="6" fill="#3d7fc4" transform="rotate(20 52 72)"/>'
+      +'<path d="M34 32 q-2 -10 -10 -13M38 31 q0 -11 6 -16M42 32 q3 -10 12 -12" fill="none" stroke="#5cc8e6" stroke-width="3.4" stroke-linecap="round"/>'
+      +'<circle cx="22" cy="17" r="3" fill="#5cc8e6"/><circle cx="45" cy="13" r="3" fill="#5cc8e6"/><circle cx="56" cy="18" r="3" fill="#5cc8e6"/>'
+      +eyes(24,24,54,3.6)+smile(26,62,5)+blush(16,16,62);
+  }
+  else if(id==="pineapple"){
+    inner='<path d="M50 30 q-16 -18 -26 -16 q6 12 16 18z" fill="#2fbf71"/>'
+      +'<path d="M50 28 q-4 -20 4 -26 q8 10 2 26z" fill="#27a35f"/>'
+      +'<path d="M52 30 q14 -16 24 -14 q-4 12 -16 18z" fill="#2fbf71"/>'
+      +'<ellipse cx="50" cy="62" rx="27" ry="30" fill="#ffc61a"/>'
+      +'<path d="M32 44 l36 34M32 78 l36 -34M28 60 h44M50 34 v56" stroke="#e09a00" stroke-width="2.6" fill="none" opacity=".75"/>'
+      +'<rect x="30" y="50" width="17" height="11" rx="5" fill="#22304a"/><rect x="53" y="50" width="17" height="11" rx="5" fill="#22304a"/><path d="M47 54 h6" stroke="#22304a" stroke-width="3"/>'
+      +'<path d="M42 74 q8 6 16 0" fill="none" stroke="#22304a" stroke-width="3" stroke-linecap="round"/>';
+  }
+  else if(id==="avocado"){
+    inner='<path d="M50 14 q10 -8 18 -4 q-2 10 -12 12z" fill="#2fbf71"/>'
+      +'<path d="M50 16 q14 0 18 18 q12 12 8 32 q-4 24 -26 24 q-22 0 -26 -24 q-4 -20 8 -32 q4 -18 18 -18z" fill="#2e7d4f"/>'
+      +'<path d="M50 24 q10 0 13 14 q10 10 7 27 q-3 18 -20 18 q-17 0 -20 -18 q-3 -17 7 -27 q3 -14 13 -14z" fill="#cdeeb0"/>'
+      +'<circle cx="50" cy="68" r="12" fill="#8a5a33"/><ellipse cx="46" cy="64" rx="4" ry="3" fill="#a9744a"/>'
+      +eyes(42,58,46)+smile(50,52,5)+blush(35,65,53);
+  }
+  else if(id==="macaw"){
+    inner='<path d="M38 66 q-6 22 -16 28 q14 2 22 -14z" fill="#1f7fc1"/>'
+      +'<path d="M46 68 q-2 20 -10 28 q12 0 16 -16z" fill="#e5484d"/>'
+      +'<ellipse cx="52" cy="58" rx="24" ry="28" fill="#e5484d"/>'
+      +'<path d="M38 44 q-14 18 -6 38 q14 -4 16 -24z" fill="#ffc61a"/>'
+      +'<path d="M36 62 q-6 12 -4 20 q10 -4 12 -16z" fill="#1f7fc1"/>'
+      +'<circle cx="58" cy="28" r="19" fill="#e5484d"/>'
+      +'<ellipse cx="66" cy="30" rx="11" ry="12" fill="#fff"/>'
+      +'<path d="M72 20 q16 2 14 12 q-8 6 -16 0z" fill="#f2e3c9"/>'
+      +'<path d="M72 34 q10 0 10 6 q-6 5 -12 0z" fill="#5b4a3a"/>'
+      +eyes(62,62,27,3.6)+blush(54,54,38);
+  }
+  return '<svg viewBox="0 0 100 100" role="img" aria-label="'+esc(charName(id))+'">'+inner+'</svg>';
+}
+
+/* ============ 鑰匙形狀 SVG ============ */
+function shapeInner(id,color){
+  var f='fill="'+color+'"';
+  switch(id){
+    case "star": return '<polygon points="0,-12 3.5,-4.5 11.5,-3.7 5.6,1.9 7.1,9.7 0,5.6 -7.1,9.7 -5.6,1.9 -11.5,-3.7 -3.5,-4.5" '+f+'/>';
+    case "heart": return '<path d="M0 10 C-12 1 -11 -8 -5.5 -8 C-2 -8 0 -5.5 0 -3 C0 -5.5 2 -8 5.5 -8 C11 -8 12 1 0 10Z" '+f+'/>';
+    case "moon": return '<path fill-rule="evenodd" d="M2 -11 A11.5 11.5 0 1 0 2 11 A9 9 0 1 1 2 -11Z" '+f+'/>';
+    case "bolt": return '<polygon points="3,-12 -6,2 -0.5,2 -3,12 7,-3 1.5,-3" '+f+'/>';
+    case "flower": {
+      var s=""; for(var i=0;i<5;i++){ var a=i*72*Math.PI/180; s+='<circle cx="'+(Math.sin(a)*6.4).toFixed(1)+'" cy="'+(-Math.cos(a)*6.4).toFixed(1)+'" r="5" '+f+'/>'; }
+      return s+'<circle cx="0" cy="0" r="3.6" fill="#ffd76e"/>';
+    }
+    case "shell": return '<path d="M-11 7 A11.5 11.5 0 0 1 11 7 L4 10 L-4 10Z" '+f+'/><path d="M0 9 L0 -9 M0 9 L-7 -5 M0 9 L7 -5" stroke="rgba(255,255,255,.75)" stroke-width="1.8"/>';
+    case "diamond": return '<polygon points="-9,-5 -4,-10 4,-10 9,-5 0,11" '+f+'/><path d="M-9 -5 H9 M-4 -10 L0 -5 L4 -10 M0 -5 L0 11" stroke="rgba(255,255,255,.8)" stroke-width="1.6" fill="none"/>';
+    case "leaf": return '<path d="M9 -10 C-6 -9 -11 2 -9 10 C0 11 10 4 9 -10Z" '+f+'/><path d="M-7 8 Q0 0 7 -7" stroke="rgba(255,255,255,.8)" stroke-width="1.8" fill="none"/>';
+    case "sun": {
+      var r=""; for(var j=0;j<8;j++){ var b=j*45*Math.PI/180; r+='<line x1="'+(Math.sin(b)*8).toFixed(1)+'" y1="'+(-Math.cos(b)*8).toFixed(1)+'" x2="'+(Math.sin(b)*11.5).toFixed(1)+'" y2="'+(-Math.cos(b)*11.5).toFixed(1)+'" stroke="'+color+'" stroke-width="2.6" stroke-linecap="round"/>'; }
+      return r+'<circle cx="0" cy="0" r="6.4" '+f+'/>';
+    }
+    case "snow": {
+      var n=""; for(var k=0;k<6;k++){ n+='<g transform="rotate('+(k*60)+')"><line x1="0" y1="0" x2="0" y2="-11" stroke="'+color+'" stroke-width="2.4" stroke-linecap="round"/><path d="M-3.4 -7.6 L0 -10.4 L3.4 -7.6" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linecap="round"/></g>'; }
+      return n;
+    }
+    case "note": return '<ellipse cx="-4" cy="7" rx="5" ry="3.8" '+f+' transform="rotate(-18 -4 7)"/><rect x="0" y="-11" width="2.8" height="18" '+f+'/><path d="M0 -11 q9 1 8 9 q-3 -5 -8 -5z" '+f+'/>';
+    case "crown": return '<polygon points="-11,8 -11,-5 -4,1 0,-9 4,1 11,-5 11,8" '+f+'/><circle cx="-11" cy="-7" r="2.4" '+f+'/><circle cx="0" cy="-11" r="2.4" '+f+'/><circle cx="11" cy="-7" r="2.4" '+f+'/>';
+    case "clover": return '<circle cx="-5" cy="-5" r="5.4" '+f+'/><circle cx="5" cy="-5" r="5.4" '+f+'/><circle cx="-5" cy="4" r="5.4" '+f+'/><circle cx="5" cy="4" r="5.4" '+f+'/><path d="M0 6 q1 5 -3 7" stroke="'+color+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+    case "cloud": return '<circle cx="-6" cy="3" r="6" '+f+'/><circle cx="1" cy="-2" r="7.6" '+f+'/><circle cx="7" cy="3" r="5.4" '+f+'/><rect x="-11" y="2" width="23" height="7" rx="3.5" '+f+'/>';
+  }
+  return '<circle cx="0" cy="0" r="9" '+f+'/>';
+}
+function keySVG(shape){
+  return '<svg viewBox="0 0 124 64" aria-hidden="true" focusable="false">'
+    +'<circle cx="30" cy="32" r="21" fill="none" stroke="'+shape.color+'" stroke-width="8"/>'
+    +'<g transform="translate(30 32) scale(0.92)">'+shapeInner(shape.id,shape.color)+'</g>'
+    +'<rect x="48" y="27.5" width="62" height="9" rx="4.5" fill="'+shape.color+'"/>'
+    +'<rect x="88" y="36" width="8" height="15" rx="3" fill="'+shape.color+'"/>'
+    +'<rect x="102" y="36" width="8" height="20" rx="3" fill="'+shape.color+'"/>'
+    +'</svg>';
+}
+
+/* ============ 音效 ============ */
+var audioCtx=null, muted=false;
+function beep(freq,dur,type,delay,vol){
+  if(muted) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||0.16,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sndClick(){ beep(660,0.08,"triangle",0,0.1); }
+function sndFail(){ beep(160,0.22,"square",0,0.1); beep(120,0.3,"square",0.14,0.1); }
+function sndWin(){ [523,659,784,1047].forEach(function(f,i){ beep(f,0.24,"triangle",i*0.11,0.16); }); }
+function sndCry(){ [620,560,500,440].forEach(function(f,i){ beep(f,0.3,"sine",i*0.24,0.13); }); }
+function sndPickup(){ beep(740,0.1,"triangle",0,0.13); beep(1108,0.16,"triangle",0.09,0.13); }
+function sndStep(n){ beep(n%2?190:150,0.05,"square",0,0.035); }
+function sndJump(){ [0,0.52,1.04].forEach(function(d,i){ beep(540+i*130,0.2,"triangle",d,0.14); }); }
+
+/* ============ 狀態 ============ */
+var settings={humans:1,cpus:3,doors:3,keys:5};
+var noRecord=false;         /* 不幫忙記錄：不標 ✕、不標假鑰匙、不顯示紀錄 */
+var picks=[null];           /* 每位真人選的角色 */
+var activePicker=0;
+var phase="setup";          /* setup | order | play | end */
+var game=null;
+var timers=[];
+function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function totalPlayers(){ return settings.humans+settings.cpus; }
+
+var app=document.getElementById("app");
+var RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+/* ============ 設定畫面 ============ */
+function stepperHTML(key,label,sub,val,canDec,canInc){
+  return '<div class="setting"><div class="lab"><b>'+label+'</b><span>'+sub+'</span></div>'
+    +'<div class="stepper"><button data-act="dec" data-k="'+key+'" '+(canDec?"":"disabled")+' aria-label="減少'+label+'">−</button>'
+    +'<div class="val">'+val+'</div>'
+    +'<button data-act="inc" data-k="'+key+'" '+(canInc?"":"disabled")+' aria-label="增加'+label+'">＋</button></div></div>';
+}
+function renderSetup(){
+  phase="setup"; clearTimers();
+  var total=totalPlayers();
+  var hint;
+  if(settings.doors===total-1) hint="門剛好比玩家少一扇：最後只剩一位沒過門，留在原地哭哭。";
+  else if(settings.doors<total-1) hint="門比玩家少很多：最後會有 "+(total-settings.doors)+" 位一起留在原地哭哭。";
+  else hint="門夠多：大家都有機會全部逃出去，可能沒人哭哭。";
+  var decoys=settings.keys-settings.doors;
+  hint+= decoys>0 ? " 鑰匙裡藏了 "+decoys+" 把假鑰匙，打不開任何一扇門。" : " 每把鑰匙都對應一扇門，沒有假鑰匙。";
+
+  var pickerHTML="";
+  for(var i=0;i<settings.humans;i++){
+    pickerHTML+='<button class="picker'+(i===activePicker?" active":"")+'" data-act="picker" data-i="'+i+'">'
+      +(picks[i]?'<span class="mini">'+charSVG(picks[i])+'</span>':'')
+      +'玩家'+(i+1)+(picks[i]?'：'+esc(charName(picks[i])):'（未選）')+'</button>';
+  }
+  var charHTML=CHARACTERS.map(function(c){
+    var owner=picks.indexOf(c.id);
+    var sel=owner===activePicker;
+    var taken=owner>=0&&!sel;
+    return '<button class="char'+(sel?" sel":"")+(taken?" taken":"")+'" data-act="char" data-id="'+c.id+'" '+(taken?"disabled":"")+' aria-pressed="'+sel+'">'
+      +charSVG(c.id)+'<div class="nm">'+esc(c.name)+'</div>'
+      +'<div class="own">'+(owner>=0?'玩家'+(owner+1)+' 已選':'&nbsp;')+'</div></button>';
+  }).join("");
+  var allPicked=picks.every(function(p){return p;});
+
+  app.innerHTML=
+    '<div class="hero"><h1>🔑 鑰匙與門大逃脫 🚪</h1>'
+    +'<p>角色在最下方待命排隊。每扇門都藏著一個鎖孔形狀，鑰匙的形狀看得見、門的鎖孔看不見。點鑰匙，角色跑去拿；再點門，角色跑去開——對上就逃出去，最後沒過門的留在原地哭哭。</p></div>'
+    +'<div class="rules">'
+    +'<div class="rule"><b>① 最下方待命</b>所有玩家隨機排序，在最下方 standby 排隊，依序出發。</div>'
+    +'<div class="rule"><b>② 點鑰匙跑去拿，再點門跑去開</b>形狀對上就成功，開心跳跳跳逃出去！</div>'
+    +'<div class="rule"><b>③ 失敗跑回待命區</b>打不開就跑回最下方 standby 換下一位。試過的組合會標 ✕，多出來的鑰匙是假鑰匙，用推理抓出來！勾選「不幫忙記錄」就全部靠自己記。</div>'
+    +'</div>'
+    +'<section class="panel"><h2>遊戲設定</h2><p class="sub">真人＋電腦共 '+total+' 位玩家（角色共 10 位，最多 10 人）。門數必須小於等於鑰匙數。</p>'
+    +'<div class="settings">'
+    +stepperHTML("humans","真人人數","同一台裝置輪流玩",settings.humans,settings.humans>1&&total>2,settings.humans<10&&total<10)
+    +stepperHTML("cpus","電腦人數","電腦會自己挑鑰匙和門",settings.cpus,settings.cpus>0&&total>2,settings.cpus<9&&total<10)
+    +stepperHTML("doors","門的數量","逃出去的出口有幾扇",settings.doors,settings.doors>1,settings.doors<10)
+    +stepperHTML("keys","鑰匙數量","多出來的就是假鑰匙",settings.keys,settings.keys>settings.doors,settings.keys<14)
+    +'</div><div class="hint">'+esc(hint)+'</div>'
+    +'<label class="checkrow'+(noRecord?" on":"")+'"><input type="checkbox" data-act="no-record" '+(noRecord?"checked":"")+'>'
+    +'<span><b>不幫忙記錄</b><span>勾選後不標 ✕、不標假鑰匙、底下不顯示紀錄，也不會擋下重複試同一把鑰匙同一扇門——試過什麼要靠自己記住。電腦也一樣不靠紀錄挑選，可能重複試錯。</span></span></label>'
+    +'</section>'
+    +'<section class="panel"><h2>選角色</h2><p class="sub">點玩家標籤切換，再點角色幫他選。電腦的角色會從剩下的隨機抽。</p>'
+    +'<div class="pickers">'+pickerHTML+'</div>'
+    +'<div class="chars">'+charHTML+'</div>'
+    +'<div class="actions"><button class="ghost" data-act="random-pick">🎲 隨機幫真人選角</button>'
+    +'<button class="big" data-act="start" '+(allPicked?"":"disabled")+'>'+(allPicked?"開始大逃脫！":"先幫每位真人選角色")+'</button></div>'
+    +'</section>';
+}
+
+function changeSetting(key,delta){
+  var prevTotal=totalPlayers(), prevDoors=settings.doors, prevKeys=settings.keys;
+  settings[key]+=delta;
+  if(key==="humans"||key==="cpus"){
+    var nt=totalPlayers();
+    if(settings.doors===prevTotal-1) settings.doors=Math.max(1,nt-1);
+    if(prevKeys===prevDoors+2) settings.keys=Math.min(14,settings.doors+2);
+    if(settings.keys<settings.doors) settings.keys=settings.doors;
+    while(picks.length<settings.humans) picks.push(null);
+    picks.length=settings.humans;
+    if(activePicker>=settings.humans) activePicker=settings.humans-1;
+  }
+  if(key==="doors"&&settings.keys<settings.doors) settings.keys=settings.doors;
+  renderSetup();
+}
+
+/* ============ 開局 ============ */
+function startGame(){
+  clearTimers();
+  var used=picks.slice();
+  var rest=shuffle(CHARACTERS.map(function(c){return c.id;}).filter(function(id){return used.indexOf(id)<0;}));
+  var players=[];
+  for(var i=0;i<settings.humans;i++)
+    players.push({id:"p"+players.length,kind:"human",label:"玩家"+(i+1),charId:picks[i],escaped:false,escapeDoor:null});
+  for(var j=0;j<settings.cpus;j++)
+    players.push({id:"p"+players.length,kind:"cpu",label:"電腦"+(j+1),charId:rest[j],escaped:false,escapeDoor:null});
+
+  var shapes=shuffle(SHAPES).slice(0,settings.keys);
+  var keys=shapes.map(function(s,i){ return {id:"k"+i,shapeId:s.id,used:false}; });
+  var lockKeyIds=shuffle(keys.map(function(k){return k.id;})).slice(0,settings.doors);
+  var doors=[];
+  for(var d=0;d<settings.doors;d++)
+    doors.push({id:"d"+d,num:d+1,name:DOOR_NAMES[d],color:DOOR_COLORS[d],lockKeyId:lockKeyIds[d],openedBy:null});
+
+  game={
+    players:players, keys:keys, doors:doors,
+    order:shuffle(players.map(function(p){return p.id;})),
+    turnPos:0, selKey:null, selDoor:null, heldKey:null,
+    failed:{}, log:[], msg:null, busy:false, shakeDoor:null, justOpened:null,
+    state:"awaitKey", bubble:null, actorPos:null, actorAnchor:null,
+    actorMode:"idle", actorGone:false, actorPlayerId:null, facing:1, moveToken:0
+  };
+  phase="order";
+  renderOrder();
+}
+function playerById(id){ return game.players.filter(function(p){return p.id===id;})[0]; }
+function keyById(id){ return game.keys.filter(function(k){return k.id===id;})[0]; }
+function doorById(id){ return game.doors.filter(function(d){return d.id===id;})[0]; }
+function currentPlayer(){ return playerById(game.order[game.turnPos]); }
+function remainingPlayers(){ return game.players.filter(function(p){return !p.escaped;}); }
+function closedDoors(){ return game.doors.filter(function(d){return !d.openedBy;}); }
+function isDecoyKnown(key){
+  if(key.used) return false;
+  var cd=closedDoors();
+  return cd.length>0 && cd.every(function(d){ return game.failed[key.id+":"+d.id]; });
+}
+
+function renderOrder(){
+  var rows=game.order.map(function(pid,i){
+    var p=playerById(pid);
+    return '<div class="order-row" style="animation-delay:'+(i*0.13)+'s"><div class="no">'+(i+1)+'</div>'
+      +charSVG(p.charId)
+      +'<div class="who"><b>'+esc(charName(p.charId))+'</b><span>'+esc(p.label)+(p.kind==="cpu"?"（電腦）":"（真人）")+'</span></div></div>';
+  }).join("");
+  app.innerHTML='<div class="hero"><h1>🎲 隨機排序完成！</h1><p>大家照這個順序在最下方待命排隊，輪流跑去拿鑰匙、跑去開門，成功的人先逃，順序會一直循環到門被開完。</p></div>'
+    +'<section class="panel"><div class="order-list">'+rows+'</div>'
+    +'<div class="actions"><button class="big" data-act="begin">開始逃脫！</button></div></section>';
+}
+
+/* ============ 遊戲畫面（舞台：門在上、鑰匙在中、角色在最下方待命） ============ */
+function statusText(cur){
+  var isCpu=cur.kind==="cpu";
+  switch(game.state){
+    case "toKey": return "🏃 "+charName(cur.charId)+" 跑去拿"+shapeOf(keyById(game.selKey).shapeId).name+"鑰匙中…";
+    case "awaitDoor": return isCpu
+      ? "🔑 "+charName(cur.charId)+" 拿到鑰匙了，準備跑去開門…"
+      : "🔑 拿到鑰匙了！再點一扇門，"+charName(cur.charId)+" 就跑去開門！";
+    case "toDoor": return "🏃 "+charName(cur.charId)+" 拿著鑰匙跑去 "+doorById(game.selDoor).num+" 號門…";
+    case "trying": return "🔓 鑰匙插進去了，喀啦喀啦轉轉看…";
+    case "jumping": return "🎉 成功！"+charName(cur.charId)+" 好開心，跳跳跳！";
+    case "sad": return "💥 打不開，形狀不對…";
+    case "returning": return "🏃 "+charName(cur.charId)+" 跑回最下方待命區 standby…";
+    default: return isCpu
+      ? "💭 "+charName(cur.charId)+"（電腦）在待命區準備出發…"
+      : "👆 先點一把鑰匙，"+charName(cur.charId)+" 會從最下方跑去拿！";
+  }
+}
+function standbyHTML(){
+  return game.order.map(function(pid,i){
+    var p=playerById(pid);
+    var isActor=pid===game.actorPlayerId&&!game.actorGone;
+    var cur=pid===game.actorPlayerId;
+    var tag=p.escaped?"已逃出 ✓":cur?"行動中":"待命";
+    return '<div class="slot'+(cur&&!p.escaped?" cur":"")+(p.escaped?" esc":"")+(!p.escaped&&!isActor?" waiting":"")+'">'
+      +'<span class="no">'+(i+1)+'</span>'
+      +'<div class="avatar'+(isActor?" hidden-avatar":"")+'" data-anchor="standby:'+pid+'" style="animation-delay:'+(i*0.18)+'s">'+charSVG(p.charId)+'</div>'
+      +'<div class="nm">'+esc(charName(p.charId))+'</div>'
+      +'<div class="tag">'+esc(p.label)+'・'+tag+'</div></div>';
+  }).join("");
+}
+function actorHTML(cur){
+  if(game.actorGone) return "";
+  var held=game.heldKey?keyById(game.heldKey):null;
+  var burst="";
+  if(game.actorMode==="jumping"){
+    var cols=["#f5b301","#ef476f","#06d6a0","#118ab2","#ff8c1a","#9b5de5","#f15bb5","#2fbf71"];
+    burst=cols.map(function(c,i){
+      return '<span class="burst" style="--a:'+(i*45)+'deg;color:'+c+';animation-delay:'+(i*0.07)+'s">✦</span>';
+    }).join("");
+  }
+  return '<div class="actor mode-'+game.actorMode+'" id="actor" style="opacity:0">'
+    +(game.bubble?'<div class="bubble">'+esc(game.bubble)+'</div>':'')
+    +burst
+    +'<div class="actor-flip" style="transform:scaleX('+game.facing+')">'
+    +'<div class="actor-body">'+charSVG(cur.charId)
+    +(held?'<div class="held-key">'+keySVG(shapeOf(held.shapeId))+'</div>':'')
+    +'</div></div><div class="shadow"></div></div>';
+}
+function renderPlay(){
+  phase="play";
+  var cur=currentPlayer();
+  var isCpu=cur.kind==="cpu";
+  var humanTurn=!isCpu&&!game.busy;
+  var refKeyId=game.heldKey||game.selKey;
+
+  var doorsHTML=game.doors.map(function(d){
+    var opened=!!d.openedBy;
+    var tried=!noRecord&&refKeyId&&!opened&&game.failed[refKeyId+":"+d.id];
+    var inside=opened?'<div class="inside">'+charSVG(playerById(d.openedBy).charId)
+      +'<div class="esc-nm">'+esc(charName(playerById(d.openedBy).charId))+' 逃出！</div></div>':'';
+    return '<button class="door'+(opened?" opened":"")+(game.selDoor===d.id?" sel":"")+(game.shakeDoor===d.id?" shake":"")
+      +((humanTurn&&game.state==="awaitDoor"&&!opened)?" ready":"")+'" '
+      +'data-act="door" data-id="'+d.id+'" data-anchor="door:'+d.id+'" '
+      +((opened||isCpu||game.busy)?"disabled":"")+' aria-label="'+d.num+' 號門（'+esc(d.name)+'）">'
+      +'<div class="frame" style="background:linear-gradient(180deg,'+d.color+'33,'+d.color+'14)">'
+      +inside
+      +'<div class="leaf" style="background:linear-gradient(180deg,'+d.color+','+d.color+'cc)"><div class="knob"></div></div>'
+      +'<span class="plate">'+d.num+' 號門</span>'
+      +(tried?'<span class="tried" title="這把鑰匙試過這扇門了">✕</span>':'')
+      +'</div><div class="cap">'+esc(d.name)+'<span>'+(opened?"已被打開":tried?"這把鑰匙試過了":"鎖孔形狀：？")+'</span></div></button>';
+  }).join("");
+
+  var keysHTML=game.keys.map(function(k,i){
+    var shape=shapeOf(k.shapeId);
+    var decoy=!noRecord&&isDecoyKnown(k);
+    var held=game.heldKey===k.id;
+    var tried=!noRecord&&game.selDoor&&game.failed[k.id+":"+game.selDoor];
+    var badge="&nbsp;";
+    if(k.used) badge='<span class="badge ok">已使用 ✓</span>';
+    else if(held) badge='<span class="badge held">拿著呢！</span>';
+    else if(decoy) badge='<span class="badge">確定是假鑰匙</span>';
+    else if(tried) badge='<span class="badge">試過這扇門</span>';
+    var ready=humanTurn&&game.state==="awaitKey"&&!k.used&&!decoy;
+    return '<button class="key'+(game.selKey===k.id&&!held?" sel":"")+(decoy&&!k.used?" decoy":"")
+      +((k.used||held)?" ghost":"")+(held?" held-ghost":"")+(ready?" ready":"")+'" '
+      +'data-act="key" data-id="'+k.id+'" data-anchor="key:'+k.id+'" '
+      +((isCpu||game.busy||k.used||held||decoy)?"disabled":"")+' aria-label="'+esc(shape.name)+'鑰匙"'
+      +(ready?' style="animation-delay:'+(i*0.12)+'s"':'')+'>'
+      +(tried&&!k.used?'<span class="tried" title="這把鑰匙試過選的門了">✕</span>':'')
+      +keySVG(shape)+'<div class="nm">'+esc(shape.name)+'鑰匙</div>'
+      +'<div class="badge-wrap">'+badge+'</div></button>';
+  }).join("");
+
+  var msg=game.msg||{type:"info",text:statusText(cur)};
+
+  app.innerHTML=
+    '<div class="toprow"><label class="check-mini'+(noRecord?" on":"")+'"><input type="checkbox" data-act="no-record" '+(noRecord?"checked":"")+'>不幫忙記錄</label>'
+    +'<button class="smallbtn" data-act="mute">'+(muted?"🔇 音效關":"🔊 音效開")+'</button>'
+    +'<button class="smallbtn" data-act="quit">回設定</button></div>'
+    +'<div class="turnbar">'+charSVG(cur.charId)
+    +'<div class="t"><b>輪到 '+esc(charName(cur.charId))+'（'+esc(cur.label)+'）</b>'
+    +'<span>還剩 '+remainingPlayers().length+' 位玩家、'+closedDoors().length+' 扇門沒開。大家在最下方待命排隊，照順序出發！</span></div></div>'
+    +'<div class="msg '+msg.type+'">'+esc(msg.text)+'</div>'
+    +'<section class="stage" id="stage">'
+    +'<div class="zone-lab">🚪 門<span>鎖孔形狀藏起來了，開了才知道</span></div>'
+    +'<div class="doors">'+doorsHTML+'</div>'
+    +'<div class="zone-lab keys-lab">🔑 鑰匙<span>點一把鑰匙，角色就跑去拿；想換鑰匙再點另一把</span></div>'
+    +'<div class="keys">'+keysHTML+'</div>'
+    +'<div class="standby-zone"><div class="zone-lab">🏁 最下方待命區 standby<span>照順序排隊，失敗就跑回這裡</span></div>'
+    +'<div class="standby">'+standbyHTML()+'</div></div>'
+    +actorHTML(cur)
+    +'</section>'
+    +(!noRecord&&game.log.length?'<div class="log"><b>紀錄</b><br>'+game.log.slice(-6).map(esc).join("<br>")+'</div>':'');
+  syncActor();
+}
+
+/* ===== 主角定位與跑動 ===== */
+function stageEl(){ return document.getElementById("stage"); }
+function actorEl(){ return document.getElementById("actor"); }
+function anchorPoint(anchor){
+  var stage=stageEl(); if(!stage) return {x:60,y:60};
+  var sr=stage.getBoundingClientRect();
+  var actor=actorEl();
+  var aw=actor?actor.offsetWidth:84, ah=actor?actor.offsetHeight:84;
+  var el=stage.querySelector('[data-anchor="'+anchor.kind+":"+anchor.id+'"]');
+  var x,y;
+  if(!el){ x=sr.width/2; y=sr.height-ah/2-8; }
+  else{
+    var r=el.getBoundingClientRect();
+    x=r.left-sr.left+r.width/2;
+    if(anchor.kind==="door") y=r.bottom-sr.top-ah*0.34;
+    else if(anchor.kind==="key") y=r.top-sr.top+r.height/2+8;
+    else y=r.top-sr.top+r.height/2;
+  }
+  x=Math.max(aw/2+2,Math.min(sr.width-aw/2-2,x));
+  y=Math.max(ah/2+2,Math.min(sr.height-ah/2-2,y));
+  return {x:x,y:y};
+}
+function applyActor(durMs){
+  var actor=actorEl(), stage=stageEl();
+  if(!actor||!stage||!game.actorPos) return;
+  var w=actor.offsetWidth, h=actor.offsetHeight;
+  actor.style.transition=durMs>0
+    ? "transform "+durMs+"ms cubic-bezier(.45,.05,.55,.95)"
+    : "none";
+  actor.style.transform="translate("+(game.actorPos.x-w/2)+"px,"+(game.actorPos.y-h/2)+"px)";
+  actor.style.opacity="1";
+  var bubble=actor.querySelector(".bubble");
+  if(bubble){
+    var half=Math.min(92,bubble.offsetWidth/2);
+    var sw=stage.clientWidth, shift=0;
+    if(game.actorPos.x<half+6) shift=half+6-game.actorPos.x;
+    else if(game.actorPos.x>sw-half-6) shift=sw-half-6-game.actorPos.x;
+    bubble.style.setProperty("--bshift",shift+"px");
+  }
+}
+function syncActor(){
+  if(!game||game.actorGone) return;
+  if(!game.actorPos){
+    var anchor=game.actorAnchor||{kind:"standby",id:currentPlayer().id};
+    game.actorPos=anchorPoint(anchor);
+  }
+  applyActor(0);
+}
+function ensureStageVisible(force){
+  var stage=stageEl(); if(!stage) return;
+  var r=stage.getBoundingClientRect();
+  if(force||r.top>window.innerHeight-140||r.bottom<140){
+    stage.scrollIntoView({block:"start",behavior:RM?"auto":"smooth"});
+  }
+}
+function moveActor(anchor,bubble,state,done,keepMsg){
+  var from=game.actorPos||anchorPoint(game.actorAnchor||{kind:"standby",id:currentPlayer().id});
+  var target=anchorPoint(anchor);
+  game.facing=target.x<from.x-4?-1:(target.x>from.x+4?1:game.facing);
+  game.state=state; game.bubble=bubble; game.busy=true;
+  game.actorMode="running"; game.actorAnchor=anchor; game.actorPos=from;
+  if(!keepMsg) game.msg=null;
+  renderPlay();
+  target=anchorPoint(anchor);
+  var dist=Math.hypot(target.x-from.x,target.y-from.y);
+  var dur=RM?80:Math.round(Math.max(420,Math.min(1150,dist/0.62)));
+  var token=++game.moveToken;
+  game.actorPos=target;
+  requestAnimationFrame(function(){
+    var actor=actorEl(); if(actor) void actor.offsetWidth;
+    applyActor(dur);
+    if(!RM){
+      var step=0;
+      (function stepLoop(){
+        later(function(){
+          if(phase!=="play"||game.moveToken!==token||game.actorMode!=="running") return;
+          sndStep(step++);
+          stepLoop();
+        },190);
+      })();
+    }
+  });
+  later(function(){
+    game.actorPos=anchorPoint(anchor);
+    syncActor();
+    if(done) done();
+  },dur+70);
+}
+
+function addLog(s){ game.log.push(s); }
+
+/* ===== 行動流程：點鑰匙跑去拿 → 點門跑去開 → 成功跳跳跳／失敗跑回待命 ===== */
+function pickKey(keyId,done){
+  var key=keyById(keyId);
+  if(!key||game.busy) return;
+  game.selKey=keyId; game.selDoor=null; game.heldKey=null;
+  moveActor({kind:"key",id:keyId},"鑰匙我來了！","toKey",function(){
+    game.heldKey=keyId;
+    game.state="awaitDoor"; game.actorMode="pickup";
+    game.bubble="拿到"+shapeOf(key.shapeId).name+"鑰匙啦！"+(currentPlayer().kind==="cpu"?"":"點一扇門");
+    sndPickup();
+    game.busy=false;
+    renderPlay();
+    if(done) done();
+  });
+}
+function goDoor(doorId){
+  var door=doorById(doorId);
+  if(!door||game.busy||!game.heldKey) return;
+  game.selDoor=doorId;
+  moveActor({kind:"door",id:doorId},"開門囉！","toDoor",function(){
+    game.state="trying"; game.actorMode="insert";
+    game.bubble="喀啦喀啦…轉轉看";
+    renderPlay();
+    beep(440,0.1,"triangle",0,0.1); beep(440,0.1,"triangle",0.16,0.1); beep(587,0.12,"triangle",0.32,0.1);
+    later(resolveAttempt,RM?160:680);
+  });
+}
+function resolveAttempt(){
+  var cur=currentPlayer();
+  var key=keyById(game.heldKey), door=doorById(game.selDoor);
+  if(!key||!door){ game.busy=false; renderPlay(); return; }
+  if(door.lockKeyId===key.id){
+    /* 成功：好開心跳跳跳，再跑進門裡 */
+    door.openedBy=cur.id; key.used=true;
+    cur.escaped=true; cur.escapeDoor=door.num;
+    game.escapeSeq=(game.escapeSeq||0)+1; cur.escapeSeq=game.escapeSeq;
+    game.justOpened=door.id; game.heldKey=null;
+    game.state="jumping"; game.actorMode="jumping";
+    game.bubble="成功！好開心！🎉";
+    game.msg={type:"good",text:"🎉 喀啦！"+charName(cur.charId)+" 用"+shapeOf(key.shapeId).name+"鑰匙打開了 "+door.num+" 號門，開心跳跳跳，成功逃出去！"};
+    addLog("✓ "+charName(cur.charId)+"（"+cur.label+"）用"+shapeOf(key.shapeId).name+"鑰匙打開 "+door.num+" 號門，逃出！");
+    sndWin(); sndJump();
+    renderPlay();
+    later(function(){
+      game.actorMode="gone"; game.bubble="我先走啦～";
+      renderPlay();
+      later(function(){
+        game.actorGone=true; game.busy=false; game.justOpened=null;
+        if(closedDoors().length===0||remainingPlayers().length===0){ renderEnd(); return; }
+        nextTurn();
+      },RM?120:620);
+    },RM?400:1650);
+  }else{
+    /* 失敗：傷心一下，跑回最下方 standby */
+    game.failed[key.id+":"+door.id]=true;
+    game.shakeDoor=door.id;
+    game.state="sad"; game.actorMode="sad";
+    game.bubble="打不開…😢";
+    game.msg={type:"bad",text:"💥 喀啦喀啦…"+charName(cur.charId)+" 的"+shapeOf(key.shapeId).name+"鑰匙打不開 "+door.num+" 號門，形狀不對！跑回待命區 standby。"};
+    addLog("✕ "+charName(cur.charId)+"（"+cur.label+"）的"+shapeOf(key.shapeId).name+"鑰匙打不開 "+door.num+" 號門，跑回待命區");
+    sndFail();
+    if(navigator.vibrate) navigator.vibrate(60);
+    renderPlay();
+    later(function(){
+      game.shakeDoor=null;
+      moveActor({kind:"standby",id:cur.id},"跑回待命區 standby…","returning",function(){
+        game.heldKey=null; game.selKey=null; game.selDoor=null;
+        game.state="awaitKey"; game.actorMode="idle"; game.bubble=null;
+        game.busy=false;
+        renderPlay();
+        later(nextTurn,RM?90:450);
+      },true);
+    },RM?280:1000);
+  }
+}
+function warnActor(bubbleText,msgText){
+  if(game.busy) return;
+  game.busy=true; game.actorMode="shake"; game.bubble=bubbleText;
+  game.msg={type:"info",text:msgText};
+  beep(300,0.12,"triangle",0,0.1);
+  renderPlay();
+  later(function(){
+    game.busy=false; game.actorMode="idle"; game.msg=null;
+    game.bubble=game.state==="awaitDoor"?"拿到啦！點一扇門":"先點一把鑰匙！";
+    renderPlay();
+  },RM?150:700);
+}
+function startTurnCommon(forceScroll){
+  var cur=currentPlayer();
+  game.selKey=null; game.selDoor=null; game.heldKey=null;
+  game.state="awaitKey"; game.actorMode="idle"; game.actorGone=false;
+  game.actorPlayerId=cur.id; game.actorPos=null;
+  game.actorAnchor={kind:"standby",id:cur.id};
+  game.facing=1; game.msg=null; game.busy=false;
+  game.bubble=cur.kind==="cpu"?"換我了！":"換我了！點鑰匙";
+  renderPlay();
+  ensureStageVisible(forceScroll);
+  maybeCpuTurn();
+}
+function nextTurn(){
+  var n=game.order.length;
+  for(var i=1;i<=n;i++){
+    var pos=(game.turnPos+i)%n;
+    if(!playerById(game.order[pos]).escaped){ game.turnPos=pos; break; }
+  }
+  startTurnCommon(false);
+}
+function cpuChoose(){
+  var cd=closedDoors();
+  if(noRecord){
+    /* 不幫忙記錄：電腦也不靠紀錄挑選，隨機拿鑰匙隨機試門，可能重複試錯 */
+    var freeKeys=game.keys.filter(function(k){return !k.used;});
+    if(!freeKeys.length||!cd.length) return null;
+    return {key:freeKeys[Math.floor(Math.random()*freeKeys.length)],
+            door:cd[Math.floor(Math.random()*cd.length)]};
+  }
+  var availKeys=game.keys.filter(function(k){return !k.used&&!isDecoyKnown(k);});
+  /* 某扇門只剩一把可能的鑰匙 → 一定是它 */
+  for(var i=0;i<cd.length;i++){
+    var possible=availKeys.filter(function(k){ return !game.failed[k.id+":"+cd[i].id]; });
+    if(possible.length===1) return {key:possible[0],door:cd[i]};
+  }
+  var pairs=[];
+  availKeys.forEach(function(k){ cd.forEach(function(d){ if(!game.failed[k.id+":"+d.id]) pairs.push({key:k,door:d}); }); });
+  return pairs[Math.floor(Math.random()*pairs.length)];
+}
+function maybeCpuTurn(){
+  if(phase!=="play") return;
+  var cur=currentPlayer();
+  if(!cur||cur.kind!=="cpu"||game.busy) return;
+  later(function(){
+    if(phase!=="play"||currentPlayer().id!==cur.id||game.busy) return;
+    var pick=cpuChoose();
+    if(!pick) return;
+    pickKey(pick.key.id,function(){
+      later(function(){
+        if(phase!=="play"||currentPlayer().id!==cur.id) return;
+        goDoor(pick.door.id);
+      },RM?120:600);
+    });
+  },RM?200:900);
+}
+
+/* ============ 結算 ============ */
+function renderEnd(){
+  phase="end"; clearTimers();
+  var escaped=game.players.filter(function(p){return p.escaped;})
+    .sort(function(a,b){return (a.escapeSeq||0)-(b.escapeSeq||0);});
+  var left=remainingPlayers();
+  var decoyKeys=game.keys.filter(function(k){return !k.used;});
+  var html='<div class="hero"><h1>'+(left.length===0?"🎉 全員大逃脫成功！":"🏁 大逃脫結束")+'</h1></div>'
+    +'<section class="panel">';
+  if(escaped.length){
+    html+='<h2 style="text-align:center">成功逃出去的</h2><div class="esc-list">'
+      +escaped.map(function(p){
+        return '<div class="esc-item">'+charSVG(p.charId)+'<b>'+esc(charName(p.charId))+'</b><span>'+esc(p.label)+'・'+p.escapeDoor+' 號門</span></div>';
+      }).join("")+'</div>';
+  }
+  if(left.length){
+    html+='<div class="end-scene"><h2>'+(left.length===1?"最後沒通過門的是…":"沒通過門、留在原地的是…")+'</h2>';
+    left.forEach(function(p){
+      html+='<div class="crybox">'
+        +'<svg class="cloud" viewBox="0 0 190 64"><g fill="#8fa3bd"><circle cx="55" cy="42" r="24"/><circle cx="95" cy="30" r="30"/><circle cx="135" cy="42" r="24"/><rect x="40" y="38" width="110" height="24" rx="12"/></g></svg>'
+        +'<div class="big-char">'+charSVG(p.charId)+'</div>'
+        +'<svg class="tear" style="left:24%;top:96px" viewBox="0 0 16 24"><path d="M8 0 C8 0 0 12 0 16 A8 8 0 0 0 16 16 C16 12 8 0 8 0Z"/></svg>'
+        +'<svg class="tear" style="right:24%;top:96px;animation-delay:.35s" viewBox="0 0 16 24"><path d="M8 0 C8 0 0 12 0 16 A8 8 0 0 0 16 16 C16 12 8 0 8 0Z"/></svg>'
+        +'<svg class="tear" style="left:42%;top:80px;animation-delay:.7s" viewBox="0 0 16 24"><path d="M8 0 C8 0 0 12 0 16 A8 8 0 0 0 16 16 C16 12 8 0 8 0Z"/></svg>'
+        +'<div class="puddle"></div>'
+        +'<div style="font-size:1.3rem;font-weight:900;margin-top:4px">'+esc(charName(p.charId))+'（'+esc(p.label)+'）</div>'
+        +'<p style="color:var(--muted);margin:4px 0 0">門都開完了，他只能留在原地哭哭 😭</p>'
+        +'</div>';
+    });
+    html+='</div>';
+    sndCry();
+  }else{
+    html+='<p style="text-align:center;color:var(--muted)">每一扇門都被打開，大家都逃出去了，沒有人哭哭！</p>';
+    sndWin();
+  }
+  if(decoyKeys.length){
+    html+='<div class="hint" style="text-align:center">剩下的鑰匙揭曉：'
+      +decoyKeys.map(function(k){
+        var door=game.doors.filter(function(d){return d.lockKeyId===k.id;})[0];
+        return esc(shapeOf(k.shapeId).name)+"鑰匙"+(door?"（其實是 "+door.num+" 號門的）":"（假鑰匙）");
+      }).join("、")+'</div>';
+  }
+  html+='<div class="actions"><button class="big" data-act="again">再玩一局（同設定）</button>'
+    +'<button class="ghost" data-act="quit">回設定改人數</button></div></section>';
+  app.innerHTML=html;
+  window.scrollTo(0,0);
+}
+
+/* ============ 事件 ============ */
+app.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-act]");
+  if(!btn||btn.disabled) return;
+  var act=btn.getAttribute("data-act");
+  if(act==="inc"||act==="dec"){
+    sndClick();
+    changeSetting(btn.getAttribute("data-k"),act==="inc"?1:-1);
+  }
+  else if(act==="picker"){ activePicker=+btn.getAttribute("data-i"); sndClick(); renderSetup(); }
+  else if(act==="char"){
+    picks[activePicker]=btn.getAttribute("data-id"); sndClick();
+    var next=picks.indexOf(null);
+    if(next>=0) activePicker=next;
+    renderSetup();
+  }
+  else if(act==="random-pick"){
+    picks=shuffle(CHARACTERS.map(function(c){return c.id;})).slice(0,settings.humans);
+    sndClick(); renderSetup();
+  }
+  else if(act==="start"){ sndWin(); startGame(); }
+  else if(act==="begin"){
+    game.turnPos=0;
+    startTurnCommon(true);
+  }
+  else if(act==="key"){
+    if(phase!=="play"||game.busy||currentPlayer().kind!=="human") return;
+    pickKey(btn.getAttribute("data-id"));
+  }
+  else if(act==="door"){
+    if(phase!=="play"||game.busy||currentPlayer().kind!=="human") return;
+    var doorId=btn.getAttribute("data-id");
+    if(!game.heldKey){
+      warnActor("先點一把鑰匙，我跑去拿！","👆 還沒拿鑰匙喔：先點一把鑰匙，角色會從最下方跑去拿，再點門開門。");
+    }else if(!noRecord&&game.failed[game.heldKey+":"+doorId]){
+      warnActor("這把試過這扇門了，換一扇！","✕ 這把鑰匙已經試過這扇門了，換一扇門，或點另一把鑰匙換鑰匙。");
+    }else{
+      goDoor(doorId);
+    }
+  }
+  else if(act==="again"){ sndClick(); startGame(); window.scrollTo(0,0); }
+  else if(act==="quit"){ clearTimers(); renderSetup(); window.scrollTo(0,0); }
+  else if(act==="mute"){
+    muted=!muted;
+    btn.textContent=muted?"🔇 音效關":"🔊 音效開";
+    if(!muted) sndClick();
+  }
+});
+app.addEventListener("change",function(e){
+  var box=e.target.closest('[data-act="no-record"]');
+  if(!box) return;
+  noRecord=!!box.checked;
+  sndClick();
+  if(phase==="setup") renderSetup();
+  else if(phase==="play"&&game&&!game.busy) renderPlay();
+  /* 角色跑動中先不重畫，下一次畫面更新就會套用，避免打斷動畫 */
+});
+window.addEventListener("resize",function(){
+  if(phase==="play"&&game&&!game.busy&&!game.actorGone&&game.actorAnchor){
+    game.actorPos=anchorPoint(game.actorAnchor);
+    syncActor();
+  }
+});
+
+renderSetup();
+</script>
+</body>
+</html>
