@@ -1927,7 +1927,11 @@
         }
       }
 
+      // 每次重置遞增；上一局尚未結束的 sleep 會因局號不符而不再往下執行
+      let gameId = 0;
+
       function resetGame() {
+        gameId++;
         state.board = new Array(16).fill(null);
         state.nextPieceId = 1;
         state.lastPlacedPieceId = null;
@@ -1947,8 +1951,11 @@
       }
 
       function sleep(ms) {
+        const startedIn = gameId;
         return new Promise(function (resolve) {
-          setTimeout(resolve, ms);
+          setTimeout(function () {
+            if (startedIn === gameId) resolve();
+          }, ms);
         });
       }
 
